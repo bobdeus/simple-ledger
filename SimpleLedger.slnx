@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ledger.App/Ledger.App.csproj" />
+    <Project Path="src/Ledger.Core/Ledger.Core.csproj" />
+    <Project Path="src/Portage.App/Portage.App.csproj" />
+    <Project Path="src/Portage.Core/Portage.Core.csproj" />
+  </Folder>
+</Solution>

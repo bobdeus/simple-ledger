@@ -1,0 +1,184 @@
+using System.ComponentModel;
+using System.IO;
+using System.Text;
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
+using Portage.App.Reporting;
+using Portage.Core;
+
+namespace Portage.App.ViewModels;
+
+/// <summary>The four steps of the window and the rules for when each one is available.</summary>
+public sealed partial class MainViewModel : ObservableObject, IDisposable
+{
+    private readonly StringBuilder _logText = new();
+    private readonly ExportLog _log = new();
+    private readonly RunDiagnostics _diagnostics = new();
+
+    // The folder the user chose; OutputFolder can differ when an earlier export already sits there.
+    private string _chosenFolder;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FolderSummary))]
+    [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
+    private string _outputFolder;
+
+    public MainViewModel(AppOptions options)
+    {
+        _log.LineWritten += line => Application.Current.Dispatcher.BeginInvoke(() => AppendLog(line));
+
+        ReplayFolder = options.ReplayFolder;
+        Connection = new ConnectionViewModel(options.ReplayFolder, _log, _diagnostics);
+        Selection = new SelectionViewModel();
+        Export = new ExportViewModel();
+        _chosenFolder = _outputFolder = options.OutputFolder
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"Books-Export-{DateTime.Now:yyyyMMdd-HHmm}");
+
+        Connection.ReportActions = new ReportActionsViewModel(() => BuildReport(
+            $"Could not connect{(Connection.LastError is { } e ? $" (0x{e.HResult:X8})" : "")}", Connection.Problem?.Message, Connection.LastError));
+        Export.ReportActions = new ReportActionsViewModel(() => BuildReport(ExportSummary(), ExportUserMessage(), Export.LastError));
+        Export.SessionLost += Connection.MarkLost;
+        UnexpectedErrors.ContextFactory = (ex, where) => BuildReport(
+            $"Unexpected error: {ex.GetType().Name}", "Something went wrong (an unexpected problem).", ex, where);
+
+        Connection.PropertyChanged += OnStepChanged;
+        Selection.PropertyChanged += OnStepChanged;
+        Export.PropertyChanged += OnStepChanged;
+    }
+
+    public string? ReplayFolder { get; }
+    public bool IsReplay => ReplayFolder is not null;
+
+    public ConnectionViewModel Connection { get; }
+    public SelectionViewModel Selection { get; }
+    public ExportViewModel Export { get; }
+
+    public string LogText => _logText.ToString();
+
+    public string VersionText => "Version " + AppInfo.Version;
+
+    private bool _choicesReopened;
+
+    /// <summary>
+    /// While an export runs, and after it finishes until the user asks to change something, steps 2 and 3 shrink to
+    /// one-line summaries so step 4's progress and results get the room.
+    /// </summary>
+    public bool AreChoiceStepsCollapsed => Export.IsRunning || (Export.HasFinished && !_choicesReopened);
+
+    public string ChoiceSummary => Selection.ExportEverything
+        ? "Exporting: everything"
+        : $"Exporting: {Selection.SelectedTypes.Count} kind{(Selection.SelectedTypes.Count == 1 ? "" : "s")} of data";
+
+    public string FolderSummary => "Saving to: " + OutputFolder;
+
+    // Whichever card holds what the user does next takes the spare height: step 2 while picking types, step 4 otherwise.
+    public GridLength ChoiceStepHeight => Selection.IsChoosing && !AreChoiceStepsCollapsed ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
+    public GridLength ExportStepHeight => Selection.IsChoosing && !AreChoiceStepsCollapsed && !Export.HasStarted ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+    public bool AreChoiceStepsEnabled => Connection.IsConnected && !Export.IsRunning;
+    public bool IsExportStepEnabled => Connection.IsConnected || Export.HasFinished;
+
+    private bool CanExport => AreChoiceStepsEnabled && Selection.HasSelection && !string.IsNullOrWhiteSpace(OutputFolder);
+
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task ExportAsync()
+    {
+        _choicesReopened = false;
+        string folder;
+        try
+        {
+            folder = await Task.Run(() => global::Portage.Core.OutputFolder.Prepare(_chosenFolder));
+        }
+        catch (OutputFolderException ex)
+        {
+            _log.Write($"Could not use the folder {ex.Path}: {ex.Message}");
+            _diagnostics.Failure("Preparing the output folder", ex);
+            Export.ShowCouldNotStart(ex, OutputProblems.Advice(ex.Kind));
+            return;
+        }
+        if (folder != _chosenFolder) _log.Write($"{_chosenFolder} already holds an earlier export, so this one goes into {folder}");
+        OutputFolder = folder;
+        await Export.RunAsync(Connection.Exporter!, Selection.SelectedTypes, folder);
+    }
+
+    [RelayCommand]
+    private void ReopenChoices()
+    {
+        _choicesReopened = true;
+        OnStepChanged(this, new PropertyChangedEventArgs(nameof(AreChoiceStepsCollapsed)));
+    }
+
+    [RelayCommand]
+    private void ChangeFolder()
+    {
+        var dialog = new OpenFolderDialog { Title = "Choose where to save the export" };
+        var parent = Path.GetDirectoryName(OutputFolder);
+        if (Directory.Exists(parent)) dialog.InitialDirectory = parent;
+        if (dialog.ShowDialog() == true) _chosenFolder = OutputFolder = dialog.FolderName;
+    }
+
+    /// <summary>The always-available "Report a problem" link.</summary>
+    [RelayCommand]
+    private void ReportProblem()
+    {
+        _diagnostics.Note("The user clicked \"Report a problem\"");
+        var actions = new ReportActionsViewModel(() => BuildReport("Reported by the user", "(the user chose \"Report a problem\")",
+            Export.LastError ?? Connection.LastError));
+        new ProblemDialog("Report a problem",
+            "Click \"Email this report\" to send the person who looks after this program a description of what it has done so far. "
+            + "None of your QuickBooks records are included. Add a line about what went wrong before you send it.", actions)
+        {
+            Owner = Application.Current.MainWindow,
+        }.ShowDialog();
+    }
+
+    public void Dispose() => Connection.Dispose();
+
+    private ReportContext BuildReport(string summary, string? userMessage, Exception? error, string? step = null) => new()
+    {
+        AppName = AppInfo.Name,
+        AppVersion = AppInfo.Version,
+        Summary = summary,
+        UserMessage = userMessage,
+        FailingStep = step,
+        Exception = error,
+        Diagnostics = _diagnostics,
+        ChoseEverything = Selection.ExportEverything,
+        ChosenTypes = Selection.SelectedTypes.Select(t => t.Name).ToList(),
+        OutputFolder = OutputFolder,
+        Results = Export.Results.Select(r => new ReportResultRow(r.Label, r.Records, r.StatusText, r.Status)).ToList(),
+        LogLines = _log.Snapshot(),
+    };
+
+    private string ExportSummary()
+    {
+        var failed = Export.Results.Where(r => r.Kind == ResultKind.Problem).ToList();
+        return failed.Count switch
+        {
+            0 when Export.LastError is { } e => $"Export stopped ({e.GetType().Name})",
+            0 => "Export finished with problems",
+            1 => $"{failed[0].Label} failed",
+            _ => $"{failed.Count} kinds of data failed",
+        };
+    }
+
+    private string ExportUserMessage() => string.Join(" ", new[] { Export.FinishedMessage, Export.Advice }.Where(s => s.Length > 0));
+
+    private void OnStepChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(AreChoiceStepsCollapsed));
+        OnPropertyChanged(nameof(ChoiceSummary));
+        OnPropertyChanged(nameof(ChoiceStepHeight));
+        OnPropertyChanged(nameof(ExportStepHeight));
+        OnPropertyChanged(nameof(AreChoiceStepsEnabled));
+        OnPropertyChanged(nameof(IsExportStepEnabled));
+        ExportCommand.NotifyCanExecuteChanged();
+    }
+
+    private void AppendLog(string line)
+    {
+        _logText.AppendLine(line);
+        OnPropertyChanged(nameof(LogText));
+    }
+}

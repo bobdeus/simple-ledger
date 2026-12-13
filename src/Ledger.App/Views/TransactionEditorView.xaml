@@ -1,0 +1,215 @@
+<UserControl x:Class="Ledger.App.Views.TransactionEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls"
+             controls:Behaviors.FocusTarget="{Binding FocusTarget}">
+    <UserControl.Resources>
+        <Style x:Key="AmountBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AmountError}" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource NegativeBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                    <Setter Property="Background" Value="{StaticResource ErrorBackgroundBrush}" />
+                    <Setter Property="ToolTip" Value="This isn't a number. Type an amount like 125.00" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="PlainLine">
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="56" />
+                </Grid.ColumnDefinitions>
+                <Border Margin="0,0,10,0"><controls:SearchableComboBox ItemsSource="{Binding AccountChoices}" SelectedItem="{Binding SelectedAccount}"
+                                                 AutomationProperties.AutomationId="{Binding AccountId}" AutomationProperties.Name="{Binding Number, StringFormat=Account on line {0}}" /></Border>
+                <Border Grid.Column="1" Margin="0,0,10,0"><controls:SearchableComboBox ItemsSource="{Binding ClassChoices}" SelectedItem="{Binding SelectedClass}"
+                                                 AutomationProperties.AutomationId="{Binding ClassId}" AutomationProperties.Name="{Binding Number, StringFormat=Class on line {0}}" /></Border>
+                <Border Grid.Column="2" Margin="0,0,10,0"><TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="{Binding NoteId}"
+                             AutomationProperties.Name="{Binding Number, StringFormat=Note on line {0}}" /></Border>
+                <Border Grid.Column="3"><TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" HorizontalContentAlignment="Right"
+                             controls:Behaviors.LostFocusCommand="{Binding FormatAmountCommand}" Style="{StaticResource AmountBox}"
+                             AutomationProperties.AutomationId="{Binding AmountId}" AutomationProperties.Name="{Binding Number, StringFormat=Amount on line {0}}" /></Border>
+                <Border Grid.Column="4"><Button Style="{StaticResource LinkButton}" Command="{Binding RemoveCommand}" MinWidth="44" Padding="10,4" HorizontalAlignment="Center"
+                            Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}" ToolTip="Remove this line"
+                            AutomationProperties.AutomationId="{Binding RemoveId}" AutomationProperties.Name="{Binding Number, StringFormat=Remove line {0}}">
+                        <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" FontSize="18" Foreground="{StaticResource NegativeBrush}" />
+                    </Button></Border>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="DepositLine">
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2.1*" />
+                    <ColumnDefinition Width="2.4*" />
+                    <ColumnDefinition Width="1.5*" />
+                    <ColumnDefinition Width="135" />
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="56" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,10,0">
+                    <controls:SearchableComboBox ItemsSource="{Binding ContactChoices}" SelectedItem="{Binding SelectedContact}"
+                                                 Text="{Binding ContactText, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.AutomationId="{Binding ReceivedFromId}" AutomationProperties.Name="{Binding Number, StringFormat=Received from on line {0}}" />
+                </StackPanel>
+                <Button Grid.Row="1" Grid.ColumnSpan="7" Content="{Binding AddContactText}" Style="{StaticResource LinkButton}" Command="{Binding AddContactCommand}"
+                        Margin="-4,2,0,0" Visibility="{Binding CanAddContact, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.AutomationId="{Binding AddNameId}" />
+                <Border Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Top"><controls:SearchableComboBox ItemsSource="{Binding AccountChoices}" SelectedItem="{Binding SelectedAccount}"
+                                                 AutomationProperties.AutomationId="{Binding AccountId}" AutomationProperties.Name="{Binding Number, StringFormat=Account on line {0}}" /></Border>
+                <Border Grid.Column="2" Margin="0,0,10,0" VerticalAlignment="Top"><controls:SearchableComboBox ItemsSource="{Binding ClassChoices}" SelectedItem="{Binding SelectedClass}"
+                                                 AutomationProperties.AutomationId="{Binding ClassId}" AutomationProperties.Name="{Binding Number, StringFormat=Class on line {0}}" /></Border>
+                <Border Grid.Column="3" Margin="0,0,10,0" VerticalAlignment="Top">
+                    <ComboBox ItemsSource="{Binding PaymentChoices}" SelectedItem="{Binding SelectedPaymentMethod}"
+                              AutomationProperties.AutomationId="{Binding HowPaidId}" AutomationProperties.Name="{Binding Number, StringFormat=How paid on line {0}}" />
+                </Border>
+                <Border Grid.Column="4" Margin="0,0,10,0" VerticalAlignment="Top"><TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="{Binding NoteId}"
+                             AutomationProperties.Name="{Binding Number, StringFormat=Note on line {0}}" /></Border>
+                <Border Grid.Column="5" VerticalAlignment="Top"><TextBox Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" HorizontalContentAlignment="Right"
+                             controls:Behaviors.LostFocusCommand="{Binding FormatAmountCommand}" Style="{StaticResource AmountBox}"
+                             AutomationProperties.AutomationId="{Binding AmountId}" AutomationProperties.Name="{Binding Number, StringFormat=Amount on line {0}}" /></Border>
+                <Border Grid.Column="6" VerticalAlignment="Top"><Button Style="{StaticResource LinkButton}" Command="{Binding RemoveCommand}" MinWidth="44" Padding="10,4" HorizontalAlignment="Center"
+                            Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisibility}}" ToolTip="Remove this line"
+                            AutomationProperties.AutomationId="{Binding RemoveId}" AutomationProperties.Name="{Binding Number, StringFormat=Remove line {0}}">
+                        <TextBlock Text="&#xE74D;" Style="{StaticResource IconText}" FontSize="18" Foreground="{StaticResource NegativeBrush}" />
+                    </Button></Border>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="28,4,28,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header fields -->
+        <Grid Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="190" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{Binding HeaderAccountLabel}" Style="{StaticResource LabelText}" />
+                <TextBlock Text="{Binding HeaderAccountHelp}" Style="{StaticResource HelperText}" />
+                <ComboBox ItemsSource="{Binding HeaderAccounts}" SelectedItem="{Binding SelectedHeaderAccount}" AutomationProperties.AutomationId="TxnEditorHeaderAccount"
+                          AutomationProperties.Name="{Binding HeaderAccountLabel}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Date" Style="{StaticResource LabelText}" />
+                <TextBlock Text="When it happened" Style="{StaticResource HelperText}" />
+                <DatePicker SelectedDate="{Binding Date}" AutomationProperties.AutomationId="TxnEditorDate" AutomationProperties.Name="Date" />
+            </StackPanel>
+            <StackPanel Grid.Column="4" Width="150" Visibility="{Binding HasNumber, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Check number" Style="{StaticResource LabelText}" />
+                <TextBlock Text="Optional" Style="{StaticResource HelperText}" />
+                <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="TxnEditorNumber" AutomationProperties.Name="Check number" />
+            </StackPanel>
+            <StackPanel Grid.Column="4" Grid.ColumnSpan="2" Visibility="{Binding IsDeposit, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Memo" Style="{StaticResource LabelText}" />
+                <TextBlock Text="Optional note about the whole deposit" Style="{StaticResource HelperText}" />
+                <TextBox Text="{Binding Memo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="TxnEditorMemo" AutomationProperties.Name="Memo" />
+            </StackPanel>
+        </Grid>
+        <StackPanel Grid.Row="1" Margin="0,0,0,8" Visibility="{Binding HasPayee, Converter={StaticResource BoolToVisibility}}" MaxWidth="560" HorizontalAlignment="Left" Width="560">
+            <TextBlock Text="{Binding PayeeLabel}" Style="{StaticResource LabelText}" />
+            <TextBlock Text="{Binding PayeeHelp}" Style="{StaticResource HelperText}" />
+            <controls:SearchableComboBox ItemsSource="{Binding PayeeChoices}" SelectedItem="{Binding SelectedPayee}" Text="{Binding PayeeText, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.AutomationId="TxnEditorPayee" AutomationProperties.Name="{Binding PayeeLabel}" />
+            <Button Content="{Binding AddPayeeText}" Style="{StaticResource LinkButton}" Command="{Binding AddPayeeCommand}" Margin="-4,2,0,0"
+                    Visibility="{Binding CanAddPayee, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="TxnEditorAddPayeeButton" />
+        </StackPanel>
+
+        <!-- Lines -->
+        <Border Grid.Row="2" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="What was it for?" Style="{StaticResource SectionTitleText}" Margin="0,0,0,8" />
+                <Grid DockPanel.Dock="Top" Visibility="{Binding IsDeposit, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="56" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Account" Style="{StaticResource LabelText}" /><TextBlock Text="What was this money for?" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="Class" Style="{StaticResource LabelText}" /><TextBlock Text="Which property or group?" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="Note" Style="{StaticResource LabelText}" /><TextBlock Text="Optional" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0"><TextBlock Text="Amount" Style="{StaticResource LabelText}" /><TextBlock Text="For example 125.00" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                </Grid>
+                <Grid DockPanel.Dock="Top" Visibility="{Binding IsDeposit, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.1*" />
+                    <ColumnDefinition Width="2.4*" />
+                    <ColumnDefinition Width="1.5*" />
+                    <ColumnDefinition Width="135" />
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="140" />
+                    <ColumnDefinition Width="56" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0"><TextBlock Text="Received from" Style="{StaticResource LabelText}" /><TextBlock Text="Who paid you?" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,10,0"><TextBlock Text="Account" Style="{StaticResource LabelText}" /><TextBlock Text="What was this money for?" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="2" Margin="0,0,10,0"><TextBlock Text="Class" Style="{StaticResource LabelText}" /><TextBlock Text="Which property or group?" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="3" Margin="0,0,10,0"><TextBlock Text="How paid" Style="{StaticResource LabelText}" /><TextBlock Text="Cash, check…" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="4" Margin="0,0,10,0"><TextBlock Text="Note" Style="{StaticResource LabelText}" /><TextBlock Text="Optional" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                    <StackPanel Grid.Column="5" Margin="0,0,10,0"><TextBlock Text="Amount" Style="{StaticResource LabelText}" /><TextBlock Text="For example 125.00" Style="{StaticResource HelperText}" FontSize="13" /></StackPanel>
+                </Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False" AutomationProperties.AutomationId="TxnEditorLines">
+                            <ItemsControl.Style>
+                                <Style TargetType="ItemsControl">
+                                    <Setter Property="ItemTemplate" Value="{StaticResource PlainLine}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDeposit}" Value="True">
+                                            <Setter Property="ItemTemplate" Value="{StaticResource DepositLine}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ItemsControl.Style>
+                        </ItemsControl>
+                        <Button Style="{StaticResource LinkButton}" Command="{Binding AddLineCommand}" AutomationProperties.AutomationId="TxnEditorAddLineButton">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="14" Margin="0,0,8,0" />
+                                <TextBlock Text="Add another line" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Total and buttons -->
+        <Border Grid.Row="3" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0" Margin="0,8,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TotalText}" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,0,56,12"
+                           Foreground="{Binding Accent, Converter={StaticResource AccentBrush}}" AutomationProperties.AutomationId="TxnEditorTotalText" />
+                <Button DockPanel.Dock="Left" Content="Delete" Style="{StaticResource DangerButton}" Command="{Binding DeleteCommand}"
+                        Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}" AutomationProperties.AutomationId="TxnEditorDeleteButton" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Style="{StaticResource SecondaryButton}" IsCancel="True" Command="{Binding CancelCommand}" Margin="0,0,12,0"
+                            AutomationProperties.AutomationId="TxnEditorCancelButton" />
+                    <Button Content="Save and add another" Style="{StaticResource SecondaryButton}" Command="{Binding SaveAndAddAnotherCommand}" Margin="0,0,12,0"
+                            Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="TxnEditorSaveAndNewButton" />
+                    <Button Content="Save" Style="{StaticResource PrimaryButton}" IsDefault="True" Command="{Binding SaveCommand}" MinWidth="130"
+                            Background="{Binding Accent, Converter={StaticResource AccentBrush}}" AutomationProperties.AutomationId="TxnEditorSaveButton" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

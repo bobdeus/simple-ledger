@@ -1,0 +1,44 @@
+<UserControl x:Class="Ledger.App.Views.AccountEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Ledger.App.ViewModels"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <StackPanel Margin="28,8,28,24">
+        <TextBlock Text="Name" Style="{StaticResource LabelText}" />
+        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="AccountEditorName" Margin="0,0,0,16" />
+        <TextBlock Text="Type" Style="{StaticResource LabelText}" />
+        <TextBlock Text="What kind of account this is, for example Bank, Expense or Income." Style="{StaticResource HelperText}" />
+        <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedType}" IsEnabled="{Binding IsTypeEditable}"
+                  AutomationProperties.AutomationId="AccountEditorType" />
+        <TextBlock Text="{Binding TypeLockedNote}" Style="{StaticResource HelperText}" Foreground="{StaticResource WarningTextBrush}" Margin="0,4,0,0"
+                   Visibility="{Binding IsTypeLocked, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="AccountEditorTypeLockedText" />
+        <TextBlock Text="Sub-account of" Style="{StaticResource LabelText}" Margin="0,16,0,2" />
+        <TextBlock Text="Optional. Put this account under another one of the same type." Style="{StaticResource HelperText}" />
+        <ComboBox ItemsSource="{Binding ParentOptions}" SelectedItem="{Binding SelectedParent}" AutomationProperties.AutomationId="AccountEditorParent" Margin="0,0,0,16" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Number" Style="{StaticResource LabelText}" />
+                <TextBlock Text="Optional" Style="{StaticResource HelperText}" />
+                <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="AccountEditorNumber" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Description" Style="{StaticResource LabelText}" />
+                <TextBlock Text="Optional" Style="{StaticResource HelperText}" />
+                <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="AccountEditorDescription" />
+            </StackPanel>
+        </Grid>
+        <CheckBox Content="Active (show this in lists)" IsChecked="{Binding IsActive}" Margin="0,18,0,0"
+                  AutomationProperties.AutomationId="EditorActiveCheckBox" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,28,0,0">
+            <Button Content="Cancel" Style="{StaticResource SecondaryButton}" IsCancel="True" Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="EditorCancelButton" />
+            <Button Content="Save" Style="{StaticResource PrimaryButton}" IsDefault="True" Margin="12,0,0,0"
+                    Command="{Binding SaveCommand}" AutomationProperties.AutomationId="EditorSaveButton" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

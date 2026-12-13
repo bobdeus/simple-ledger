@@ -1,0 +1,47 @@
+<UserControl x:Class="Ledger.App.Views.ConflictView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Ledger.App.ViewModels"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <StackPanel Margin="28,8,28,24">
+        <TextBlock Text="{Binding Explanation}" Style="{StaticResource BodyText}" FontSize="17" Margin="0,0,0,18" />
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Background="#F6F8FB">
+                <StackPanel>
+                    <TextBlock Text="&#xE7F4;" Style="{StaticResource IconText}" FontSize="28" HorizontalAlignment="Left" Foreground="{StaticResource PrimaryBrush}" />
+                    <TextBlock Text="This computer" Style="{StaticResource CardTitleText}" Margin="0,8,0,4" />
+                    <TextBlock Text="{Binding LocalText}" Style="{StaticResource BodyText}" AutomationProperties.AutomationId="ConflictLocalText" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Background="#F6F8FB">
+                <StackPanel>
+                    <TextBlock Text="&#xE753;" Style="{StaticResource IconText}" FontSize="28" HorizontalAlignment="Left" Foreground="{StaticResource PrimaryBrush}" />
+                    <TextBlock Text="The cloud" Style="{StaticResource CardTitleText}" Margin="0,8,0,4" />
+                    <TextBlock Text="{Binding CloudText}" Style="{StaticResource BodyText}" AutomationProperties.AutomationId="ConflictCloudText" />
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Border Style="{StaticResource SuccessBanner}" Margin="0,0,0,24">
+            <TextBlock Text="{Binding Reassurance}" Style="{StaticResource BodyText}" />
+        </Border>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Content="Cancel" Style="{StaticResource SecondaryButton}" IsCancel="True" Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="ConflictCancelButton" />
+            <Button Grid.Column="2" Content="Keep the cloud's copy" Style="{StaticResource PrimaryButton}" MinHeight="52"
+                    Command="{Binding KeepCloudCommand}" AutomationProperties.AutomationId="ConflictKeepCloudButton" />
+            <Button Grid.Column="3" Content="Keep this computer's copy" Style="{StaticResource PrimaryButton}" MinHeight="52" Margin="12,0,0,0"
+                    Command="{Binding KeepThisComputerCommand}" AutomationProperties.AutomationId="ConflictKeepThisComputerButton" />
+        </Grid>
+    </StackPanel>
+</UserControl>

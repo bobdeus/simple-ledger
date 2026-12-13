@@ -1,0 +1,140 @@
+<UserControl x:Class="Ledger.App.Views.TransactionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls"
+             xmlns:model="clr-namespace:Ledger.Core.Model;assembly=Ledger.Core">
+    <DockPanel Margin="32,24,32,24">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" controls:Behaviors.OpensMenu="True" VerticalAlignment="Top"
+                    AutomationProperties.AutomationId="TxnNewButton" AutomationProperties.Name="New">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="16" Margin="0,0,10,0" />
+                    <TextBlock Text="New" />
+                    <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="12" Margin="10,2,0,0" />
+                </StackPanel>
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Write a Check" Command="{Binding NewCommand}" CommandParameter="{x:Static model:TransactionType.Check}"
+                                  AutomationProperties.AutomationId="TxnNewCheckMenuItem" />
+                        <MenuItem Header="Record a Deposit" Command="{Binding NewCommand}" CommandParameter="{x:Static model:TransactionType.Deposit}"
+                                  AutomationProperties.AutomationId="TxnNewDepositMenuItem" />
+                        <MenuItem Header="Enter a Card Charge" Command="{Binding NewCommand}" CommandParameter="{x:Static model:TransactionType.CardCharge}"
+                                  AutomationProperties.AutomationId="TxnNewCardChargeMenuItem" />
+                        <MenuItem Header="Enter a Card Refund" Command="{Binding NewCommand}" CommandParameter="{x:Static model:TransactionType.CardCredit}"
+                                  AutomationProperties.AutomationId="TxnNewCardRefundMenuItem" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleText}" Margin="0" />
+        </DockPanel>
+
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <StackPanel Width="400" Margin="0,0,16,8">
+                <TextBlock Text="Search" Style="{StaticResource LabelText}" />
+                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, note, number or amount"
+                         AutomationProperties.AutomationId="TxnSearchBox" AutomationProperties.HelpText="Search by name, note, number or amount" />
+                <TextBlock Text="Search by name, note, number or amount" Style="{StaticResource MutedText}" FontSize="13" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Width="210" Margin="0,0,16,8">
+                <TextBlock Text="Type" Style="{StaticResource LabelText}" />
+                <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedType}" AutomationProperties.AutomationId="TxnTypeFilter" />
+            </StackPanel>
+            <StackPanel Width="190" Margin="0,0,16,8">
+                <TextBlock Text="Dates" Style="{StaticResource LabelText}" />
+                <ComboBox ItemsSource="{Binding PeriodOptions}" SelectedItem="{Binding SelectedPeriod}" AutomationProperties.AutomationId="TxnPeriodFilter" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,8" Visibility="{Binding IsCustomPeriod, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Width="170" Margin="0,0,12,0">
+                    <TextBlock Text="From" Style="{StaticResource LabelText}" />
+                    <DatePicker SelectedDate="{Binding CustomFrom}" AutomationProperties.AutomationId="TxnFromDate" />
+                </StackPanel>
+                <StackPanel Width="170">
+                    <TextBlock Text="To" Style="{StaticResource LabelText}" />
+                    <DatePicker SelectedDate="{Binding CustomTo}" AutomationProperties.AutomationId="TxnToDate" />
+                </StackPanel>
+            </StackPanel>
+        </WrapPanel>
+
+        <Expander DockPanel.Dock="Top" Header="More filters" IsExpanded="{Binding ShowMoreFilters}" FontSize="16" Margin="0,0,0,12"
+                  AutomationProperties.AutomationId="TxnMoreFiltersExpander">
+            <WrapPanel Margin="0,8,0,0">
+                <StackPanel Width="320" Margin="0,0,16,8">
+                    <TextBlock Text="Account" Style="{StaticResource LabelText}" />
+                    <ComboBox ItemsSource="{Binding AccountOptions}" SelectedItem="{Binding SelectedAccount}" AutomationProperties.AutomationId="TxnAccountFilter" />
+                </StackPanel>
+                <StackPanel Width="260" Margin="0,0,16,8">
+                    <TextBlock Text="Class" Style="{StaticResource LabelText}" />
+                    <ComboBox ItemsSource="{Binding ClassOptions}" SelectedItem="{Binding SelectedClass}" AutomationProperties.AutomationId="TxnClassFilter" />
+                </StackPanel>
+                <StackPanel Width="280" Margin="0,0,16,8">
+                    <TextBlock Text="Name" Style="{StaticResource LabelText}" />
+                    <ComboBox ItemsSource="{Binding NameOptions}" SelectedItem="{Binding SelectedName}" AutomationProperties.AutomationId="TxnNameFilter" />
+                </StackPanel>
+            </WrapPanel>
+        </Expander>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button Content="Edit" Style="{StaticResource SecondaryButton}" Command="{Binding EditCommand}" Margin="0,0,12,0"
+                        AutomationProperties.AutomationId="TxnEditButton" />
+                <Button Content="Delete" Style="{StaticResource SecondaryButton}" Command="{Binding DeleteCommand}"
+                        AutomationProperties.AutomationId="TxnDeleteButton" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding ShowingText}" Style="{StaticResource BodyText}" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="TxnShowingText" />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" MinHeight="240" VirtualizingPanel.VirtualizationMode="Recycling"
+                  controls:Behaviors.OpenCommand="{Binding EditCommand}" AutomationProperties.AutomationId="TxnGrid">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Date" Width="Auto" MinWidth="110" SortMemberPath="Date">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding DateText}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Type" Width="Auto" MinWidth="120" SortMemberPath="TypeName">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><ContentControl Content="{Binding}" ContentTemplate="{StaticResource TypeChip}" Margin="8,0" Focusable="False" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Number" Width="Auto" MinWidth="80" SortMemberPath="Number">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Number}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Name" Width="2*" MinWidth="120" SortMemberPath="Name">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Account" Width="2*" MinWidth="120" SortMemberPath="Account">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Account}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Class" Width="*" MinWidth="80" SortMemberPath="Class">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Class}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Memo" Width="1.2*" MinWidth="80" SortMemberPath="Memo">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Memo}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Money In" Width="Auto" MinWidth="105" SortMemberPath="MoneyInValue">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding MoneyIn}" Style="{StaticResource GridMoneyText}" Foreground="{StaticResource PositiveBrush}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Money Out" Width="Auto" MinWidth="110" SortMemberPath="MoneyOutValue">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding MoneyOut}" Style="{StaticResource GridMoneyText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

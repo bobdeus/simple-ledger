@@ -1,0 +1,65 @@
+<UserControl x:Class="Ledger.App.Views.MessageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Ledger.App.ViewModels"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <UserControl.Resources>
+        <DataTemplate x:Key="PrimaryChoice">
+            <Button Content="{Binding Text}" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" IsDefault="{Binding IsDefault}" IsCancel="{Binding IsCancel}"
+                    AutomationProperties.AutomationId="{Binding AutomationId}" CommandParameter="{Binding}"
+                    Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+        </DataTemplate>
+        <DataTemplate x:Key="DangerChoice">
+            <Button Content="{Binding Text}" Style="{StaticResource DangerButton}" Margin="12,0,0,0" IsDefault="{Binding IsDefault}" IsCancel="{Binding IsCancel}"
+                    AutomationProperties.AutomationId="{Binding AutomationId}" CommandParameter="{Binding}"
+                    Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+        </DataTemplate>
+        <DataTemplate x:Key="NormalChoice">
+            <Button Content="{Binding Text}" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" IsDefault="{Binding IsDefault}" IsCancel="{Binding IsCancel}"
+                    AutomationProperties.AutomationId="{Binding AutomationId}" CommandParameter="{Binding}"
+                    Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid Margin="28,8,28,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,24">
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Tone, Converter={StaticResource Tone}}" Style="{StaticResource IconText}"
+                       FontSize="34" VerticalAlignment="Top" Margin="0,0,18,0"
+                       Foreground="{Binding Tone, Converter={StaticResource Tone}, ConverterParameter=Brush}" />
+            <TextBlock Text="{Binding Message}" Style="{StaticResource BodyText}" FontSize="17" LineHeight="25"
+                       AutomationProperties.AutomationId="MessageText" />
+        </DockPanel>
+        <Button Grid.Row="1" Content="Email this report" Style="{StaticResource LinkButton}" Command="{Binding Report.EmailCommand}"
+                VerticalAlignment="Center" Visibility="{Binding Report, Converter={StaticResource EmptyToCollapsed}}"
+                AutomationProperties.AutomationId="MessageEmailReportButton" />
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Buttons}" HorizontalAlignment="Right" Focusable="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ContentControl Content="{Binding}" Focusable="False">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Setter Property="ContentTemplate" Value="{StaticResource NormalChoice}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Tone}" Value="Primary">
+                                        <Setter Property="ContentTemplate" Value="{StaticResource PrimaryChoice}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="Danger">
+                                        <Setter Property="ContentTemplate" Value="{StaticResource DangerChoice}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Grid>
+</UserControl>

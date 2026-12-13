@@ -1,0 +1,46 @@
+<UserControl x:Class="Ledger.App.Views.PaymentMethodsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <DockPanel Margin="0">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="460" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Search" Style="{StaticResource LabelText}" />
+                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name"
+                         AutomationProperties.AutomationId="PaymentMethodsSearchBox" AutomationProperties.HelpText="Search by name" />
+            </StackPanel>
+            <CheckBox Grid.Column="1" Content="Show inactive" IsChecked="{Binding ShowInactive}" VerticalAlignment="Bottom" Margin="20,0,0,4"
+                      AutomationProperties.AutomationId="PaymentMethodsShowInactiveCheckBox" />
+        </Grid>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button Content="New payment method" Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="PaymentMethodsNewButton" />
+            <Button Content="Edit" Style="{StaticResource SecondaryButton}" Command="{Binding EditCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="PaymentMethodsEditButton" />
+            <Button Content="{Binding ToggleActiveText}" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleActiveCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="PaymentMethodsToggleActiveButton" />
+            <Button Content="Delete" Style="{StaticResource SecondaryButton}" Command="{Binding DeleteCommand}"
+                    AutomationProperties.AutomationId="PaymentMethodsDeleteButton" />
+        </WrapPanel>
+        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" MinHeight="200"
+                  controls:Behaviors.OpenCommand="{Binding EditCommand}" AutomationProperties.AutomationId="PaymentMethodsGrid">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Payment method" Width="*" SortMemberPath="Name">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Active" Width="100" SortMemberPath="ActiveText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding ActiveText}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

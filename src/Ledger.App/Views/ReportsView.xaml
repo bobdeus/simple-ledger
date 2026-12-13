@@ -1,0 +1,168 @@
+<UserControl x:Class="Ledger.App.Views.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="32,24,18,32">
+            <DockPanel Margin="0,0,14,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding SavePdfCommand}" AutomationProperties.AutomationId="ReportsSavePdfButton">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA90;" Style="{StaticResource IconText}" FontSize="18" Margin="0,0,10,0" />
+                            <TextBlock Text="Save as PDF" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="Profit and Loss" Style="{StaticResource PageTitleText}" Margin="0" />
+                    <TextBlock Text="{Binding PeriodText}" Style="{StaticResource BodyText}" Foreground="{StaticResource SecondaryTextBrush}" FontSize="18"
+                               AutomationProperties.AutomationId="ReportsPeriodText" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource SuccessBanner}" Margin="0,0,14,12" Visibility="{Binding SavedFileName, Converter={StaticResource EmptyToCollapsed}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Open it" Style="{StaticResource SecondaryButton}" Command="{Binding OpenSavedCommand}" Margin="12,0,0,0"
+                                AutomationProperties.AutomationId="ReportsOpenPdfButton" />
+                        <Button Content="Show in folder" Style="{StaticResource SecondaryButton}" Command="{Binding ShowSavedInFolderCommand}" Margin="12,0,0,0"
+                                AutomationProperties.AutomationId="ReportsShowPdfInFolderButton" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource BodyText}" VerticalAlignment="Center" AutomationProperties.AutomationId="ReportsSavedText">
+                        <Run Text="Saved:" FontWeight="SemiBold" /> <Run Text="{Binding SavedFileName, Mode=OneWay}" />
+                    </TextBlock>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource ErrorBanner}" Margin="0,0,14,12" Visibility="{Binding SaveError, Converter={StaticResource EmptyToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Email this report" Style="{StaticResource LinkButton}" Command="{Binding SaveFailure.EmailCommand}"
+                            Margin="12,0,0,0" Visibility="{Binding SaveFailure, Converter={StaticResource EmptyToCollapsed}}"
+                            AutomationProperties.AutomationId="ReportsEmailReportButton" />
+                    <TextBlock Text="{Binding SaveError}" Style="{StaticResource BodyText}" AutomationProperties.AutomationId="ReportsSaveErrorText" />
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource WarningBanner}" Margin="0,0,14,12" Visibility="{Binding ChartFailure, Converter={StaticResource EmptyToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Email this report" Style="{StaticResource LinkButton}" Command="{Binding ChartFailure.EmailCommand}"
+                            Margin="12,0,0,0" AutomationProperties.AutomationId="ReportsChartEmailReportButton" />
+                    <TextBlock Text="{Binding ChartFailure.Message}" Style="{StaticResource BodyText}" AutomationProperties.AutomationId="ReportsChartErrorText" />
+                </DockPanel>
+            </Border>
+
+            <WrapPanel Margin="0,0,0,12">
+                <StackPanel Width="200" Margin="0,0,16,0">
+                    <TextBlock Text="Dates" Style="{StaticResource LabelText}" />
+                    <ComboBox ItemsSource="{Binding PeriodOptions}" SelectedItem="{Binding SelectedPeriod}" AutomationProperties.AutomationId="ReportsPeriodFilter" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,16,0" Visibility="{Binding IsCustomPeriod, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Width="170" Margin="0,0,12,0">
+                        <TextBlock Text="From" Style="{StaticResource LabelText}" />
+                        <DatePicker SelectedDate="{Binding CustomFrom}" AutomationProperties.AutomationId="ReportsFromDate" />
+                    </StackPanel>
+                    <StackPanel Width="170">
+                        <TextBlock Text="To" Style="{StaticResource LabelText}" />
+                        <DatePicker SelectedDate="{Binding CustomTo}" AutomationProperties.AutomationId="ReportsToDate" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Width="300">
+                    <TextBlock Text="Class" Style="{StaticResource LabelText}" />
+                    <ComboBox ItemsSource="{Binding ClassOptions}" SelectedItem="{Binding SelectedClass}" AutomationProperties.AutomationId="ReportsClassFilter" />
+                </StackPanel>
+            </WrapPanel>
+
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="Money in (income)" Style="{StaticResource MutedText}" FontSize="16" />
+                        <TextBlock Text="{Binding IncomeText}" Style="{StaticResource BigNumberText}" FontSize="30" Margin="0,4,0,0" 
+                                   AutomationProperties.AutomationId="ReportsIncomeText" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="Money out (expenses)" Style="{StaticResource MutedText}" FontSize="16" />
+                        <TextBlock Text="{Binding ExpensesText}" Style="{StaticResource BigNumberText}" FontSize="30" Margin="0,4,0,0" 
+                                   AutomationProperties.AutomationId="ReportsExpensesText" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <TextBlock Text="Net income" Style="{StaticResource MutedText}" FontSize="16" />
+                        <TextBlock Text="{Binding NetIncomeText}" Style="{StaticResource BigNumberText}" FontSize="30" Margin="0,4,0,0" Foreground="{Binding IsNetPositive, Converter={StaticResource SignBrush}}"
+                                   AutomationProperties.AutomationId="ReportsNetIncomeText" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,14,14" Visibility="{Binding HasActivity, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                <TextBlock Text="Nothing was entered for these dates." Style="{StaticResource BodyText}" AutomationProperties.AutomationId="ReportsEmptyText" />
+            </Border>
+            <StackPanel Visibility="{Binding HasActivity, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource Card}" Margin="0,0,14,14" >
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Income and expenses by month" Style="{StaticResource CardTitleText}" Margin="0,0,0,8" />
+                    <lvc:CartesianChart Series="{Binding MonthlySeries}" XAxes="{Binding MonthlyXAxes}" YAxes="{Binding MonthlyYAxes}" Height="300"
+                                        AnimationsSpeed="00:00:00" LegendPosition="Top" TooltipPosition="Hidden" ZoomMode="None"
+                                        AutomationProperties.AutomationId="ReportsMonthlyChart" />
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,14,14" >
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Where the money went" Style="{StaticResource CardTitleText}" Margin="0,0,0,8" />
+                    <lvc:CartesianChart Series="{Binding ExpenseSeries}" XAxes="{Binding ExpenseXAxes}" YAxes="{Binding ExpenseYAxes}" Height="360"
+                                        AnimationsSpeed="00:00:00" LegendPosition="Top" TooltipPosition="Hidden" ZoomMode="None"
+                                        AutomationProperties.AutomationId="ReportsExpensesChart" />
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,14,14" Visibility="{Binding ShowClassChart, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Net income by class" Style="{StaticResource CardTitleText}" Margin="0,0,0,8" />
+                    <lvc:CartesianChart Series="{Binding ClassSeries}" XAxes="{Binding ClassXAxes}" YAxes="{Binding ClassYAxes}" Height="440"
+                                        AnimationsSpeed="00:00:00" LegendPosition="Top" TooltipPosition="Hidden" ZoomMode="None"
+                                        AutomationProperties.AutomationId="ReportsClassChart" />
+                </DockPanel>
+            </Border>
+            </StackPanel>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="28,20">
+                <StackPanel>
+                    <TextBlock Text="Profit and Loss statement" Style="{StaticResource SectionTitleText}" />
+                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False" AutomationProperties.AutomationId="ReportsStatement">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Row" Padding="0,5" Margin="{Binding Indent, Converter={StaticResource IndentToMargin}}">
+                                    <DockPanel>
+                                        <TextBlock x:Name="Amount" DockPanel.Dock="Right" Text="{Binding AmountText}" FontSize="16" MinWidth="140" TextAlignment="Right" />
+                                        <TextBlock x:Name="Label" Text="{Binding Label}" FontSize="16" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsBold}" Value="True">
+                                        <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                        <Setter TargetName="Amount" Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSectionHeader}" Value="True">
+                                        <Setter TargetName="Row" Property="Padding" Value="0,12,0,4" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsTotal}" Value="True">
+                                        <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+                                        <Setter TargetName="Row" Property="BorderThickness" Value="0,1,0,0" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsNetIncome}" Value="True">
+                                        <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource TextBrush}" />
+                                        <Setter TargetName="Row" Property="BorderThickness" Value="0,2,0,3" />
+                                        <Setter TargetName="Row" Property="Padding" Value="0,8" />
+                                        <Setter TargetName="Row" Property="Margin" Value="0,12,0,0" />
+                                        <Setter TargetName="Label" Property="FontSize" Value="18" />
+                                        <Setter TargetName="Amount" Property="FontSize" Value="18" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

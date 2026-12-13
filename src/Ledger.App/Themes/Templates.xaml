@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Ledger.App.ViewModels"
+                    xmlns:views="clr-namespace:Ledger.App.Views">
+    <!-- Each view model is shown by its view, wherever it appears as content. -->
+    <DataTemplate DataType="{x:Type vm:CompanyPickerViewModel}">
+        <views:CompanyPickerView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CompanyViewModel}">
+        <views:CompanyView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:HomeViewModel}">
+        <views:HomeView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TransactionsViewModel}">
+        <views:TransactionsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:NamesViewModel}">
+        <views:NamesView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AccountsViewModel}">
+        <views:AccountsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ClassesViewModel}">
+        <views:ClassesView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
+        <views:ReportsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+        <views:SettingsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PaymentMethodsViewModel}">
+        <views:PaymentMethodsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ErrorReportViewModel}">
+        <views:ErrorReportView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:MessageViewModel}">
+        <views:MessageView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TextPromptViewModel}">
+        <views:TextPromptView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ConflictViewModel}">
+        <views:ConflictView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:CloudCompaniesViewModel}">
+        <views:CloudCompaniesView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ImportWizardViewModel}">
+        <views:ImportWizardView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:TransactionEditorViewModel}">
+        <views:TransactionEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:QuickContactViewModel}">
+        <views:QuickContactView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ContactEditorViewModel}">
+        <views:ContactEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AccountEditorViewModel}">
+        <views:AccountEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:ClassEditorViewModel}">
+        <views:ClassEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PaymentMethodEditorViewModel}">
+        <views:PaymentMethodEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SyncSetupViewModel}">
+        <views:SyncSetupView />
+    </DataTemplate>
+</ResourceDictionary>

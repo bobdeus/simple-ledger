@@ -1,0 +1,98 @@
+<UserControl x:Class="Ledger.App.Views.CompanyPickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls"
+             xmlns:model="clr-namespace:Ledger.Core.Model;assembly=Ledger.Core">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <Grid Margin="48,36" MaxWidth="1100">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="40" />
+                <ColumnDefinition Width="340" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Simple Ledger" Style="{StaticResource MutedText}" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="Choose a company" Style="{StaticResource PageTitleText}" FontSize="32" AutomationProperties.AutomationId="PickerTitleText" />
+                <TextBlock Text="Click a company to open it." Style="{StaticResource BodyText}" Margin="0,-6,0,18"
+                           Visibility="{Binding HasCompanies, Converter={StaticResource BoolToVisibility}}" />
+                <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,16" Visibility="{Binding SkippedFiles, Converter={StaticResource EmptyToCollapsed}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Email this report" Style="{StaticResource LinkButton}" Command="{Binding SkippedFiles.EmailCommand}"
+                                Margin="12,0,0,0" AutomationProperties.AutomationId="PickerEmailReportButton" />
+                        <TextBlock Text="{Binding SkippedFiles.Message}" Style="{StaticResource BodyText}" AutomationProperties.AutomationId="PickerSkippedText" />
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Visibility="{Binding HasCompanies, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                    <StackPanel>
+                        <TextBlock Text="There are no companies on this computer yet." Style="{StaticResource CardTitleText}" Margin="0,0,0,6"
+                                   AutomationProperties.AutomationId="PickerEmptyText" />
+                        <TextBlock Text="To get started, bring in your data from QuickBooks, or start a new, empty company." Style="{StaticResource BodyText}" />
+                    </StackPanel>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Companies}" Focusable="False" AutomationProperties.AutomationId="PickerCompanyList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,12">
+                                <Button Style="{StaticResource CardButton}" Command="{Binding OpenCommand}" Padding="24,18,80,18"
+                                        AutomationProperties.AutomationId="{Binding TileId}" AutomationProperties.Name="{Binding Name}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="26" Background="#E3ECF8" Margin="0,0,18,0">
+                                            <TextBlock Text="&#xE731;" Style="{StaticResource IconText}" FontSize="24" HorizontalAlignment="Center"
+                                                       Foreground="{StaticResource PrimaryBrush}" />
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding LastChangedText}" Style="{StaticResource MutedText}" FontSize="15" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                                <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" MinWidth="48" Width="48" Padding="0"
+                                        Style="{StaticResource SecondaryButton}" controls:Behaviors.OpensMenu="True" ToolTip="More choices"
+                                        AutomationProperties.AutomationId="{Binding MoreId}" AutomationProperties.Name="More choices">
+                                    <TextBlock Text="&#xE712;" Style="{StaticResource IconText}" FontSize="18" />
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Rename…" Command="{Binding RenameCommand}" AutomationProperties.AutomationId="{Binding RenameId}" />
+                                            <MenuItem Header="Remove from this computer…" Command="{Binding RemoveCommand}" AutomationProperties.AutomationId="{Binding RemoveId}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="0,64,0,0">
+                <TextBlock Text="Other things you can do" Style="{StaticResource SectionTitleText}" FontSize="20" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ImportCommand}" HorizontalContentAlignment="Left" Margin="0,0,0,12" MinHeight="56"
+                        AutomationProperties.AutomationId="PickerImportButton">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B5;" Style="{StaticResource IconText}" FontSize="20" Margin="0,0,12,0" />
+                        <TextBlock Text="Bring in data from QuickBooks" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Command="{Binding NewCompanyCommand}" HorizontalContentAlignment="Left" Margin="0,0,0,12" MinHeight="56"
+                        AutomationProperties.AutomationId="PickerNewCompanyButton">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="20" Margin="0,0,12,0" />
+                        <TextBlock Text="Start a new, empty company" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Command="{Binding GetFromCloudCommand}" HorizontalContentAlignment="Left" MinHeight="56"
+                        AutomationProperties.AutomationId="PickerGetFromCloudButton">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" Style="{StaticResource IconText}" FontSize="20" Margin="0,0,12,0" />
+                        <TextBlock Text="Get a company from the cloud" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Style="{StaticResource HelperText}" Margin="0,8,0,0"
+                           Visibility="{Binding IsCloudConfigured, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                    <Run Text="The cloud isn't set up on this computer yet." />
+                </TextBlock>
+                <Button Content="Set up the cloud…" Style="{StaticResource LinkButton}" Command="{Binding SetUpCloudCommand}" Margin="-8,0,0,0"
+                        Visibility="{Binding IsCloudConfigured, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}"
+                        AutomationProperties.AutomationId="PickerSetUpCloudButton" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

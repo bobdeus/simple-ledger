@@ -1,0 +1,47 @@
+<UserControl x:Class="Ledger.App.Views.ClassesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <DockPanel Margin="32,24,32,24">
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleText}" />
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="460" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Search" Style="{StaticResource LabelText}" />
+                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name"
+                         AutomationProperties.AutomationId="ClassesSearchBox" AutomationProperties.HelpText="Search by name" />
+            </StackPanel>
+            <CheckBox Grid.Column="1" Content="Show inactive" IsChecked="{Binding ShowInactive}" VerticalAlignment="Bottom" Margin="20,0,0,4"
+                      AutomationProperties.AutomationId="ClassesShowInactiveCheckBox" />
+        </Grid>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button Content="New class" Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="ClassesNewButton" />
+            <Button Content="Edit" Style="{StaticResource SecondaryButton}" Command="{Binding EditCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="ClassesEditButton" />
+            <Button Content="{Binding ToggleActiveText}" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleActiveCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="ClassesToggleActiveButton" />
+            <Button Content="Delete" Style="{StaticResource SecondaryButton}" Command="{Binding DeleteCommand}"
+                    AutomationProperties.AutomationId="ClassesDeleteButton" />
+        </WrapPanel>
+        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" MinHeight="240"
+                  controls:Behaviors.OpenCommand="{Binding EditCommand}" AutomationProperties.AutomationId="ClassesGrid">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Class" Width="3*" SortMemberPath="FullName">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><Border Margin="{Binding Depth, Converter={StaticResource IndentToMargin}}"><TextBlock Text="{Binding Name}" Style="{StaticResource GridCellText}" /></Border></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Active" Width="100" SortMemberPath="ActiveText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding ActiveText}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

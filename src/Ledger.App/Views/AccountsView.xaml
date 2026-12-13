@@ -1,0 +1,62 @@
+<UserControl x:Class="Ledger.App.Views.AccountsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <DockPanel Margin="32,24,32,24">
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleText}" />
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="460" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Search" Style="{StaticResource LabelText}" />
+                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search by name, number or type"
+                         AutomationProperties.AutomationId="AccountsSearchBox" AutomationProperties.HelpText="Search by name, number or type" />
+            </StackPanel>
+            <CheckBox Grid.Column="1" Content="Show inactive" IsChecked="{Binding ShowInactive}" VerticalAlignment="Bottom" Margin="20,0,0,4"
+                      AutomationProperties.AutomationId="AccountsShowInactiveCheckBox" />
+        </Grid>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <Button Content="New account" Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="AccountsNewButton" />
+            <Button Content="Edit" Style="{StaticResource SecondaryButton}" Command="{Binding EditCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="AccountsEditButton" />
+            <Button Content="{Binding ToggleActiveText}" Style="{StaticResource SecondaryButton}" Command="{Binding ToggleActiveCommand}" Margin="0,0,12,0"
+                    AutomationProperties.AutomationId="AccountsToggleActiveButton" />
+            <Button Content="Delete" Style="{StaticResource SecondaryButton}" Command="{Binding DeleteCommand}"
+                    AutomationProperties.AutomationId="AccountsDeleteButton" />
+        </WrapPanel>
+        <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" MinHeight="240"
+                  controls:Behaviors.OpenCommand="{Binding EditCommand}" AutomationProperties.AutomationId="AccountsGrid">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Account" Width="3*" SortMemberPath="FullName">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><Border Margin="{Binding Depth, Converter={StaticResource IndentToMargin}}"><TextBlock Text="{Binding Name}" Style="{StaticResource GridCellText}" /></Border></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Type" Width="180" SortMemberPath="TypeText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding TypeText}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Number" Width="110" SortMemberPath="Number">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding Number}" Style="{StaticResource GridCellText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Balance" Width="150" SortMemberPath="Balance">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding BalanceText}" Style="{StaticResource GridMoneyText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="" Width="100" SortMemberPath="StatusText">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate><TextBlock Text="{Binding StatusText}" Style="{StaticResource MutedText}" /></DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

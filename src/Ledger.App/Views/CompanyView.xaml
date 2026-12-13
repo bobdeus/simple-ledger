@@ -1,0 +1,76 @@
+<UserControl x:Class="Ledger.App.Views.CompanyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <!-- Top bar -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="24,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                        <Button Command="{Binding SyncStatus.ShowDetailCommand}" ToolTip="{Binding SyncStatus.Detail}" Cursor="Hand" HorizontalAlignment="Right" MinHeight="0" MinWidth="0" Padding="0"
+                                AutomationProperties.AutomationId="SyncStatusText" AutomationProperties.Name="{Binding SyncStatus.Text}"
+                                AutomationProperties.HelpText="{Binding SyncStatus.Detail}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding SyncStatus.Indicator, Converter={StaticResource SyncIndicatorGlyph}}" Style="{StaticResource IconText}" FontSize="18"
+                                           Foreground="{Binding SyncStatus.Indicator, Converter={StaticResource SyncIndicatorBrush}}" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding SyncStatus.Text}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{Binding SyncStatus.Indicator, Converter={StaticResource SyncIndicatorBrush}}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="{Binding SyncResultText}" Style="{StaticResource MutedText}" HorizontalAlignment="Right" MaxWidth="420" TextAlignment="Right"
+                                   Visibility="{Binding SyncResultText, Converter={StaticResource EmptyToCollapsed}}" AutomationProperties.AutomationId="SyncResultText" />
+                        <Button Content="Email this report" Style="{StaticResource LinkButton}" Command="{Binding SyncFailure.EmailCommand}" HorizontalAlignment="Right"
+                                MinHeight="0" Padding="4,2" Visibility="{Binding SyncFailure, Converter={StaticResource EmptyToCollapsed}}"
+                                AutomationProperties.AutomationId="SyncEmailReportButton" />
+                    </StackPanel>
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding SyncNowCommand}" Margin="0,0,12,0" AutomationProperties.AutomationId="SyncNowButton">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE895;" Style="{StaticResource IconText}" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Text="Sync now" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding SwitchCompanyCommand}" AutomationProperties.AutomationId="SwitchCompanyButton">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8AB;" Style="{StaticResource IconText}" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Text="Switch company" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="{Binding CompanyName}" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextBrush}" AutomationProperties.AutomationId="CompanyNameText" />
+            </DockPanel>
+        </Border>
+
+        <!-- Navigation rail -->
+        <Border DockPanel.Dock="Left" Background="{StaticResource RailBrush}" Width="124" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding NavItems}" Margin="0,10" Focusable="False" AutomationProperties.AutomationId="NavRail">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource NavButton}" GroupName="Nav" AutomationProperties.AutomationId="{Binding AutomationId}"
+                                         AutomationProperties.Name="{Binding Label}"
+                                         Command="{Binding DataContext.ShowPageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                <RadioButton.IsChecked>
+                                    <MultiBinding Converter="{StaticResource NavSelected}" Mode="OneWay">
+                                        <Binding />
+                                        <Binding Path="DataContext.SelectedNav" RelativeSource="{RelativeSource AncestorType=ItemsControl}" />
+                                    </MultiBinding>
+                                </RadioButton.IsChecked>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Page -->
+        <Border Background="{StaticResource PageBackgroundBrush}">
+            <ContentControl Content="{Binding CurrentPage}" Focusable="False" IsTabStop="False" />
+        </Border>
+    </DockPanel>
+</UserControl>

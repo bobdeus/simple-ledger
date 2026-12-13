@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <!-- Build output goes outside the source tree, so a source folder inside a cloud-synced directory is never locked or re-synced by a build. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(LOCALAPPDATA)\SimpleLedgerBuild\artifacts</ArtifactsPath>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <!-- Line numbers in error reports, without the build machine's folder names ending up inside the programs. -->
+    <DebugType>embedded</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/,$(ArtifactsPath)\=/_/artifacts/</PathMap>
+
+    <!-- Where "Email this report" sends error reports. Empty by default; set it in Local.props. -->
+    <SupportEmail></SupportEmail>
+  </PropertyGroup>
+
+  <!-- Optional machine-specific settings that are not committed. -->
+  <Import Project="$(MSBuildThisFileDirectory)Local.props" Condition="Exists('$(MSBuildThisFileDirectory)Local.props')" />
+</Project>

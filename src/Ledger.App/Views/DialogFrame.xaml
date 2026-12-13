@@ -1,0 +1,38 @@
+<UserControl x:Class="Ledger.App.Views.DialogFrame"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Ledger.App.ViewModels"
+             xmlns:controls="clr-namespace:Ledger.App.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Border Height="10" Background="{Binding Accent, Converter={StaticResource AccentBrush}}" />
+        <TextBlock Grid.Row="1" Text="{Binding Title}" FontSize="26" FontWeight="SemiBold" Margin="28,18,28,6" TextWrapping="Wrap"
+                   Foreground="{Binding Accent, Converter={StaticResource AccentBrush}}"
+                   AutomationProperties.AutomationId="DialogTitleText" />
+        <Border Grid.Row="2" Style="{StaticResource ErrorBanner}" Margin="28,6,28,6"
+                Visibility="{Binding ErrorText, Converter={StaticResource EmptyToCollapsed}}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="&#xEA39;" Style="{StaticResource IconText}" FontSize="22"
+                           Foreground="{StaticResource NegativeBrush}" Margin="0,0,12,0" VerticalAlignment="Top" />
+                <Button DockPanel.Dock="Right" Content="Email this report" Style="{StaticResource LinkButton}" Command="{Binding Failure.EmailCommand}"
+                        VerticalAlignment="Top" Margin="12,0,0,0" Visibility="{Binding Failure, Converter={StaticResource EmptyToCollapsed}}"
+                        AutomationProperties.AutomationId="DialogEmailReportButton" />
+                <TextBlock Text="{Binding ErrorText}" Style="{StaticResource BodyText}" Foreground="#7A1A12" FontWeight="SemiBold"
+                           AutomationProperties.AutomationId="DialogErrorText" />
+            </DockPanel>
+        </Border>
+        <ContentControl Grid.Row="3" Content="{Binding}" Focusable="False" IsTabStop="False" />
+        <Border Grid.RowSpan="4" Background="#C8FFFFFF" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ProgressBar IsIndeterminate="True" Width="280" Height="6" Margin="0,0,0,16" />
+                <TextBlock Text="{Binding BusyText}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"
+                           Foreground="{StaticResource TextBrush}" AutomationProperties.AutomationId="DialogBusyText" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

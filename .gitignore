@@ -1,0 +1,21 @@
+# Exported QuickBooks data and company files: never commit
+ExportedData/
+*.db
+*.db-shm
+*.db-wal
+
+# Build output
+bin/
+obj/
+dist/
+artifacts/
+.vs/
+*.user
+
+# Machine-specific build settings (see README, "Building")
+Local.props
+
+# Local tooling and personal scripts
+.claude/
+/*.ps1
+!/publish.ps1
