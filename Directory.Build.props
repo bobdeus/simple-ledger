@@ -15,6 +15,12 @@
 
     <!-- Where "Email this report" sends error reports. Empty by default; set it in Local.props. -->
     <SupportEmail></SupportEmail>
+
+    <!-- The GitHub repository ("owner/repository") whose latest release the programs update from. Empty switches updating off. -->
+    <UpdateRepository></UpdateRepository>
+
+    <!-- The version of both programs. release.ps1 publishes it as the release tag v<Version>. -->
+    <Version>1.2.0</Version>
   </PropertyGroup>
 
   <!-- Optional machine-specific settings that are not committed. -->

@@ -5,7 +5,7 @@ using Ledger.App.ViewModels;
 
 namespace Ledger.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, IUpdateHost
 {
     private readonly ShellViewModel _shell;
     private bool _exitInProgress;
@@ -16,6 +16,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _shell = shell;
         DataContext = shell;
+        shell.Updates.Host = this;
     }
 
     // A close request (title bar, taskbar, Alt+F4, Windows shutdown) never closes directly: open dialogs get to ask
@@ -41,12 +42,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            while (Application.Current.Windows.OfType<DialogWindow>().LastOrDefault(w => w.IsVisible) is { } dialog)
+            if (!CloseDialogs())
             {
-                if (!dialog.TryCloseForExit())
-                {
-                    return;
-                }
+                return;
             }
             _closing = true;
             try
@@ -67,5 +65,23 @@ public partial class MainWindow : Window
         {
             _exitInProgress = false;
         }
+    }
+
+    public bool CloseDialogs()
+    {
+        while (Application.Current.Windows.OfType<DialogWindow>().LastOrDefault(w => w.IsVisible) is { } dialog)
+        {
+            if (!dialog.TryCloseForExit())
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void ExitNow()
+    {
+        _closing = true;
+        Application.Current.Shutdown();
     }
 }

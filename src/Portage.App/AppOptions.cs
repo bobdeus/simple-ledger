@@ -12,6 +12,9 @@ public sealed record AppOptions(string? ReplayFolder, string? OutputFolder)
             if (args[i].Equals("--replay", StringComparison.OrdinalIgnoreCase)) replay = args[++i];
             else if (args[i].Equals("--out", StringComparison.OrdinalIgnoreCase)) output = args[++i];
         }
-        return new AppOptions(replay, output);
+        return new AppOptions(replay, output) { Arguments = args.ToList() };
     }
+
+    /// <summary>The whole command line, handed on to the new version when it restarts after an update.</summary>
+    public IReadOnlyList<string> Arguments { get; init; } = [];
 }

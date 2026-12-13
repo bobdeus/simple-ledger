@@ -9,16 +9,21 @@ public static class AppInfo
 
     public const string ProductName = "Simple Ledger";
 
-    /// <summary>"1.1.0": the version from the project file, without any source revision suffix.</summary>
+    /// <summary>"1.2.0": the version from the build properties, without any source revision suffix.</summary>
     public static string Version { get; } =
         (Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
          ?? Assembly.GetName().Version?.ToString(3)
          ?? "").Split('+')[0];
 
     /// <summary>
-    /// Where error reports are sent: the SupportEmail build property, baked in as assembly metadata. Empty when the build
-    /// wasn't given one, in which case the email draft opens with no recipient.
+    /// The SupportEmail build property, baked in as assembly metadata; empty when the build wasn't given one. Reports go to
+    /// <see cref="ViewModels.AppServices.SupportEmail"/>, which falls back to the address saved in the data folder.
     /// </summary>
-    public static string SupportEmail { get; } =
-        Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "SupportEmail")?.Value?.Trim() ?? "";
+    public static string SupportEmail { get; } = Metadata("SupportEmail");
+
+    /// <summary>"owner/repository" on GitHub that updates come from (the UpdateRepository build property); empty switches updating off.</summary>
+    public static string UpdateRepository { get; } = Metadata("UpdateRepository");
+
+    private static string Metadata(string key) =>
+        Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == key)?.Value?.Trim() ?? "";
 }

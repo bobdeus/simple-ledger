@@ -7,6 +7,7 @@ using Ledger.App.Diagnostics;
 using Ledger.App.Services;
 using Ledger.App.ViewModels;
 using Ledger.Core;
+using Updates.Core;
 
 namespace Ledger.App;
 
@@ -43,6 +44,8 @@ public partial class App : Application
                 problem, dataFolderBroken: true);
             return;
         }
+        _ = ExeSwap.CleanUpLeftoversAsync(Environment.ProcessPath);
+        SupportContact.Remember(AppInfo.SupportEmail, paths.Root);
 
         var dialogs = new DialogService();
         var services = new AppServices(paths, dialogs, new PlatformService());
@@ -69,9 +72,10 @@ public partial class App : Application
         };
 
         var settingsProblem = services.Settings.CheckAtStartup();
-        var shell = new ShellViewModel(services);
+        var shell = new ShellViewModel(services, args);
         MainWindow = new MainWindow(shell);
         MainWindow.Show();
+        shell.Updates.CheckInBackground();
         if (settingsProblem is not null)
         {
             services.NotifyFailure("Your settings couldn't be read",
@@ -183,7 +187,7 @@ public partial class App : Application
         {
             return;
         }
-        var recipient = AppInfo.SupportEmail is { Length: > 0 } email ? email : "the person who looks after this program";
+        var recipient = services.SupportEmail is { Length: > 0 } email ? email : "the person who looks after this program";
         MessageBox.Show(
             (copied
                 ? $"Your email program couldn't be opened. The report has been copied, so you can start a new email to {recipient}, click in it and press Ctrl+V to paste the report."

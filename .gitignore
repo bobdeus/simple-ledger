@@ -19,3 +19,4 @@ Local.props
 .claude/
 /*.ps1
 !/publish.ps1
+!/release.ps1

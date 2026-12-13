@@ -2,6 +2,8 @@
 using System.Windows.Threading;
 using Portage.App.Reporting;
 using Portage.App.ViewModels;
+using Portage.Core;
+using Updates.Core;
 
 namespace Portage.App;
 
@@ -28,12 +30,29 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
-            new MainWindow(new MainViewModel(AppOptions.Parse(e.Args))).Show();
+            _ = ExeSwap.CleanUpLeftoversAsync(Environment.ProcessPath);
+            RememberSupportContact();
+            var viewModel = new MainViewModel(AppOptions.Parse(e.Args));
+            new MainWindow(viewModel).Show();
+            viewModel.Updates.CheckInBackground();
         }
         catch (Exception ex)
         {
             UnexpectedErrors.ReportNatively(ex, "Starting up", isTerminating: false);
             Shutdown(1);
+        }
+    }
+
+    /// <summary>Saves this build's support address where a later version (perhaps built without one) will find it.</summary>
+    private static void RememberSupportContact()
+    {
+        try
+        {
+            SupportContact.Remember(AppInfo.BuiltInSupportEmail, ReportStore.DataHome);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or System.IO.IOException)
+        {
+            // SIMPLE_LEDGER_HOME isn't a usable path; reports still go to the built-in address.
         }
     }
 

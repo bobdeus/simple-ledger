@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using Portage.App.Reporting;
 using Portage.Core;
+using Updates.Core;
 
 namespace Portage.App.ViewModels;
 
@@ -19,6 +20,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // The folder the user chose; OutputFolder can differ when an earlier export already sits there.
     private string _chosenFolder;
+
+    // False while the folder is still the dated default, which "Switch company" replaces with a fresh one.
+    private bool _folderChosenByUser;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FolderSummary))]
@@ -33,13 +37,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Connection = new ConnectionViewModel(options.ReplayFolder, _log, _diagnostics);
         Selection = new SelectionViewModel();
         Export = new ExportViewModel();
-        _chosenFolder = _outputFolder = options.OutputFolder
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"Books-Export-{DateTime.Now:yyyyMMdd-HHmm}");
+        _folderChosenByUser = options.OutputFolder is not null;
+        _chosenFolder = _outputFolder = options.OutputFolder ?? DefaultFolder();
+        Updates = new UpdateViewModel(options.Arguments, _diagnostics,
+            () => !Export.IsRunning && !Connection.IsConnecting, Connection.Release);
 
         Connection.ReportActions = new ReportActionsViewModel(() => BuildReport(
             $"Could not connect{(Connection.LastError is { } e ? $" (0x{e.HResult:X8})" : "")}", Connection.Problem?.Message, Connection.LastError));
         Export.ReportActions = new ReportActionsViewModel(() => BuildReport(ExportSummary(), ExportUserMessage(), Export.LastError));
         Export.SessionLost += Connection.MarkLost;
+        Updates.ReportActions = new ReportActionsViewModel(() => BuildReport(
+            $"Update failed{(Updates.LastError is UpdateException u ? $" ({u.Step})" : "")}", Updates.ProblemText, Updates.LastError, "Updating"));
         UnexpectedErrors.ContextFactory = (ex, where) => BuildReport(
             $"Unexpected error: {ex.GetType().Name}", "Something went wrong (an unexpected problem).", ex, where);
 
@@ -54,6 +62,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ConnectionViewModel Connection { get; }
     public SelectionViewModel Selection { get; }
     public ExportViewModel Export { get; }
+    public UpdateViewModel Updates { get; }
 
     public string LogText => _logText.ToString();
 
@@ -115,7 +124,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var dialog = new OpenFolderDialog { Title = "Choose where to save the export" };
         var parent = Path.GetDirectoryName(OutputFolder);
         if (Directory.Exists(parent)) dialog.InitialDirectory = parent;
-        if (dialog.ShowDialog() == true) _chosenFolder = OutputFolder = dialog.FolderName;
+        if (dialog.ShowDialog() != true) return;
+        _chosenFolder = OutputFolder = dialog.FolderName;
+        _folderChosenByUser = true;
+    }
+
+    private bool CanSwitchCompany => Connection.IsConnected && !Export.IsRunning;
+
+    /// <summary>
+    /// Lets go of the connected company so another one can be exported. Everything shown about the last export goes, and a
+    /// dated default folder is replaced with a new one, so the next company's files never land beside the last one's.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSwitchCompany))]
+    private void SwitchCompany()
+    {
+        _diagnostics.Note("The user clicked \"Switch company\"");
+        // Before disconnecting, so nothing more is written to the last export's _log.txt.
+        _log.StartOver();
+        _logText.Clear();
+        OnPropertyChanged(nameof(LogText));
+        Connection.SwitchCompany();
+        Export.Reset();
+        _choicesReopened = false;
+        if (!_folderChosenByUser) _chosenFolder = DefaultFolder();
+        OutputFolder = _chosenFolder;
+        OnStepChanged(this, new PropertyChangedEventArgs(nameof(AreChoiceStepsCollapsed)));
     }
 
     /// <summary>The always-available "Report a problem" link.</summary>
@@ -134,6 +167,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public void Dispose() => Connection.Dispose();
+
+    private static string DefaultFolder() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"Books-Export-{DateTime.Now:yyyyMMdd-HHmm}");
 
     private ReportContext BuildReport(string summary, string? userMessage, Exception? error, string? step = null) => new()
     {
@@ -174,6 +210,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(AreChoiceStepsEnabled));
         OnPropertyChanged(nameof(IsExportStepEnabled));
         ExportCommand.NotifyCanExecuteChanged();
+        SwitchCompanyCommand.NotifyCanExecuteChanged();
+        Updates.UpdateNowCommand.NotifyCanExecuteChanged();
     }
 
     private void AppendLog(string line)

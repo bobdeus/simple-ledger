@@ -31,6 +31,8 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     public string Version => "Version " + AppInfo.Version;
 
+    public UpdateViewModel Updates => _shell.Updates;
+
     public string DataFolder => _context.Services.Paths.Root;
 
     public override void Reload()

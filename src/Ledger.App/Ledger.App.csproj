@@ -11,7 +11,6 @@
     <AssemblyName>SimpleLedger</AssemblyName>
     <Product>Simple Ledger</Product>
     <AssemblyTitle>Simple Ledger</AssemblyTitle>
-    <Version>1.1.0</Version>
     <!-- The Fluent theme (ThemeMode) is marked experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
@@ -27,12 +26,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Ledger.Core\Ledger.Core.csproj" />
+    <ProjectReference Include="..\Updates.Core\Updates.Core.csproj" />
   </ItemGroup>
 
   <!-- Where error reports are emailed. Set SupportEmail outside the repository (the root build props import a local file);
-       empty is valid and opens the email draft with no recipient. -->
+       empty is valid and opens the email draft with no recipient. UpdateRepository is where updates come from; empty turns them off. -->
   <ItemGroup>
     <AssemblyMetadata Include="SupportEmail" Value="$(SupportEmail)" />
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
   </ItemGroup>
 
   <ItemGroup>

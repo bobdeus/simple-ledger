@@ -3,6 +3,7 @@ using Ledger.App.Services;
 using Ledger.Core;
 using Ledger.Core.Settings;
 using Ledger.Core.Sync;
+using Updates.Core;
 
 namespace Ledger.App.ViewModels;
 
@@ -71,11 +72,18 @@ public sealed class AppServices
         _syncFactory = syncFactory ?? (s => s.Sync.IsConfigured ? new SyncService(paths, s.Sync) : null);
         Log = new ErrorLog(LogsFolder);
         Reporter = new ErrorReporter(this);
+        SupportEmail = SupportContact.Effective(AppInfo.SupportEmail, paths.Root);
     }
 
     public ActivityTrail Trail { get; } = new();
     public ErrorLog Log { get; }
     public ErrorReporter Reporter { get; }
+
+    /// <summary>
+    /// Where reports are emailed: the built-in address, else the one saved in the data folder (which outlives an update to a
+    /// build without one); empty when there is neither, and the draft opens with no recipient.
+    /// </summary>
+    public string SupportEmail { get; }
 
     /// <summary>The company that is open, so error reports can describe it.</summary>
     public CompanyLedger? CurrentLedger { get; set; }
@@ -142,7 +150,7 @@ public sealed class AppServices
         {
             return true;
         }
-        var recipient = AppInfo.SupportEmail is { Length: > 0 } email ? email : "the person who looks after this program";
+        var recipient = SupportEmail is { Length: > 0 } email ? email : "the person who looks after this program";
         var message = copied
             ? $"Your email program couldn't be opened. The report has been copied, so you can start a new email to {recipient}, click in it and press Ctrl+V to paste the report."
             : $"Your email program couldn't be opened. Please send the saved report file to {recipient}; the button below shows where it is.";

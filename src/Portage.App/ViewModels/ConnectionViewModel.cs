@@ -31,6 +31,10 @@ public sealed partial class ConnectionViewModel(string? replayFolder, ExportLog 
     [ObservableProperty]
     private ConnectionProblem? _problem;
 
+    /// <summary>The user switched company: tell them how to open the other one in QuickBooks until they are connected again.</summary>
+    [ObservableProperty]
+    private bool _showSwitchHint;
+
     public Exporter? Exporter { get; private set; }
 
     /// <summary>The error behind <see cref="Problem"/>, for the report.</summary>
@@ -64,6 +68,7 @@ public sealed partial class ConnectionViewModel(string? replayFolder, ExportLog 
             FirstAccountName = await Task.Run(exporter.GetFirstAccountName).WaitAsync(connecting.Token);
             await Task.Run(exporter.ReadHostInfo).WaitAsync(connecting.Token);
             Exporter = exporter;
+            ShowSwitchHint = false;
             State = ConnectionState.Connected;
         }
         catch (Exception ex)
@@ -103,6 +108,25 @@ public sealed partial class ConnectionViewModel(string? replayFolder, ExportLog 
             Filter = "QuickBooks company files (*.qbw)|*.qbw",
         };
         if (dialog.ShowDialog() == true) CompanyFilePath = dialog.FileName;
+    }
+
+    /// <summary>"Switch company": lets go of this company so another one can be connected.</summary>
+    public void SwitchCompany()
+    {
+        Release();
+        ShowSwitchHint = true;
+    }
+
+    /// <summary>Ends the QuickBooks session and goes back to "not connected", forgetting everything about the company.</summary>
+    public void Release()
+    {
+        Disconnect();
+        CompanyName = "";
+        FirstAccountName = "";
+        Problem = null;
+        LastError = null;
+        if (ReportActions is not null) ReportActions.StatusText = "";
+        State = ConnectionState.NotConnected;
     }
 
     public void Dispose() => Disconnect();

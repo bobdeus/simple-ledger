@@ -5,11 +5,16 @@ using Ledger.Core.Sync;
 namespace Ledger.App.ViewModels;
 
 /// <summary>The root: shows either the company picker or the open company, and owns opening and closing companies.</summary>
-public sealed partial class ShellViewModel(AppServices services) : ObservableObject
+/// <param name="args">The command line, handed on to the new version when it restarts after an update.</param>
+public sealed partial class ShellViewModel(AppServices services, IReadOnlyList<string>? args = null) : ObservableObject
 {
     private readonly SyncCoordinator _sync = new(services);
+    private UpdateViewModel? _updates;
 
     public AppServices Services { get; } = services;
+
+    /// <summary>The "new version" banner and update checks, shared by the window and Settings.</summary>
+    public UpdateViewModel Updates => _updates ??= new UpdateViewModel(this, args ?? []);
 
     /// <summary>A <see cref="CompanyPickerViewModel"/> or a <see cref="CompanyViewModel"/>.</summary>
     [ObservableProperty]

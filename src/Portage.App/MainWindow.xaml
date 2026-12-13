@@ -141,6 +141,54 @@
                                Foreground="{StaticResource QuietBrush}" />
                     <TextBlock Text="This only reads from QuickBooks. It never adds, changes or deletes anything."
                                FontSize="17" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+                    <Border Style="{StaticResource Banner}" Margin="0,12,0,0" Background="#E3F4E8" BorderBrush="{StaticResource SuccessBrush}"
+                            BorderThickness="1" Padding="16,10"
+                            Visibility="{Binding Updates.UpdatedNotice, Converter={StaticResource Visible}}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" FontSize="16" Margin="16,0,0,0" VerticalAlignment="Center">
+                                <Hyperlink AutomationProperties.AutomationId="UpdatedNoticeOkButton" Command="{Binding Updates.DismissNoticeCommand}">OK</Hyperlink>
+                            </TextBlock>
+                            <TextBlock AutomationProperties.AutomationId="UpdatedNoticeText" Text="{Binding Updates.UpdatedNotice}" FontSize="17"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+
+                    <!-- A Border has no automation peer, so the banner's id sits on this wrapper. -->
+                    <UserControl AutomationProperties.AutomationId="UpdateBanner"
+                                 Visibility="{Binding Updates.IsBannerVisible, Converter={StaticResource Visible}}">
+                        <Border Style="{StaticResource Banner}" Margin="0,12,0,0"
+                                Background="#E3ECF8" BorderBrush="#A9C3E6" BorderThickness="1" Padding="16,12"
+                                DataContext="{Binding Updates}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button AutomationProperties.AutomationId="UpdateLaterButton" Style="{StaticResource BigButton}" Content="Not now"
+                                                Margin="12,0,0,0" Command="{Binding LaterCommand}" />
+                                        <Button AutomationProperties.AutomationId="UpdateNowButton" Style="{StaticResource BigButton}" Content="Update now"
+                                                Margin="12,0,0,0" Command="{Binding UpdateNowCommand}"
+                                                Visibility="{Binding HasOffer, Converter={StaticResource Visible}}" />
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock AutomationProperties.AutomationId="UpdateBannerText" Text="{Binding BannerText}" FontSize="17"
+                                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock AutomationProperties.AutomationId="UpdateProgressText" Text="{Binding ProgressText}" FontSize="16"
+                                                   Margin="0,4,0,0" TextWrapping="Wrap"
+                                                   Visibility="{Binding ProgressText, Converter={StaticResource Visible}}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <StackPanel Margin="0,10,0,0" Visibility="{Binding ProblemText, Converter={StaticResource Visible}}">
+                                    <TextBlock AutomationProperties.AutomationId="UpdateProblemText" Text="{Binding ProblemText}" FontSize="16"
+                                               TextWrapping="Wrap" Foreground="#5F1411" />
+                                    <Button AutomationProperties.AutomationId="UpdateOpenDownloadPageButton" Style="{StaticResource BigButton}"
+                                            Content="Open the download page" Margin="0,10,0,0" Command="{Binding OpenDownloadPageCommand}"
+                                            Visibility="{Binding CannotReplace, Converter={StaticResource Visible}}" />
+                                    <reporting:ReportActionsView IdPrefix="Update" ShowCopy="False" Margin="0,10,0,0" DataContext="{Binding ReportActions}"
+                                                                 Visibility="{Binding DataContext.CanReport, RelativeSource={RelativeSource AncestorType=Border}, Converter={StaticResource Visible}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </UserControl>
                 </StackPanel>
 
                 <!-- Step 1: Connect -->
@@ -158,6 +206,10 @@
                                 <TextBlock Text="•  Open QuickBooks" Margin="0,2" />
                                 <TextBlock Text="•  Open your company file as Admin" Margin="0,2" />
                                 <TextBlock Text="•  Make sure it's in single-user mode" Margin="0,2" />
+
+                                <TextBlock AutomationProperties.AutomationId="SwitchCompanyHint" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Margin="0,12,0,0" Visibility="{Binding ShowSwitchHint, Converter={StaticResource Visible}}"
+                                           Text="In QuickBooks, open the other company (File, then Open Previous Company), wait for its home screen, then click Connect." />
 
                                 <Button Style="{StaticResource PrimaryButton}" Content="Connect to QuickBooks" Margin="0,16,0,0"
                                         Command="{Binding ConnectCommand}"
@@ -219,6 +271,9 @@
                             <Border Style="{StaticResource DoneMark}">
                                 <TextBlock Style="{StaticResource StepNumberText}" Text="✓" />
                             </Border>
+                            <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="SwitchCompanyButton" Style="{StaticResource BigButton}"
+                                    Content="Switch company" Margin="16,0,0,0"
+                                    Command="{Binding DataContext.SwitchCompanyCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Quiet}" FontSize="14" VerticalAlignment="Center"
                                        TextWrapping="NoWrap" Margin="16,0,0,0" Text="Test read OK"
                                        ToolTip="{Binding FirstAccountName, Mode=OneWay}" />
@@ -443,6 +498,15 @@
                         <TextBlock FontSize="13">
                             <Hyperlink AutomationProperties.AutomationId="ReportProblemLink" Command="{Binding ReportProblemCommand}">Report a problem</Hyperlink>
                         </TextBlock>
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding Updates.IsEnabled, Converter={StaticResource Visible}}">
+                            <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource QuietBrush}" />
+                            <TextBlock FontSize="13">
+                                <Hyperlink AutomationProperties.AutomationId="CheckUpdatesLink" Command="{Binding Updates.CheckCommand}">Check for updates</Hyperlink>
+                            </TextBlock>
+                            <TextBlock AutomationProperties.AutomationId="UpdateStatusText" Text="{Binding Updates.StatusText}" FontSize="13"
+                                       Foreground="{StaticResource QuietBrush}" Margin="10,0,0,0"
+                                       Visibility="{Binding Updates.StatusText, Converter={StaticResource Visible}}" />
+                        </StackPanel>
                     </StackPanel>
                     <TextBlock AutomationProperties.AutomationId="TrademarkNotice" FontSize="12" Foreground="{StaticResource QuietBrush}"
                                TextWrapping="Wrap" TextAlignment="Right" Margin="24,0,0,0"

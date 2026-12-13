@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Portage.Core\Portage.Core.csproj" />
+    <ProjectReference Include="..\Updates.Core\Updates.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -9,8 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Where problem reports are emailed. Supplied at build time (git-ignored Local.props); empty is allowed. -->
+    <!-- Where problem reports are emailed, and the repository updates come from. Supplied at build time (git-ignored
+         Local.props); empty is allowed, and an empty UpdateRepository turns updates off. -->
     <AssemblyMetadata Include="SupportEmail" Value="$(SupportEmail)" />
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -22,7 +25,6 @@
     <AssemblyName>Portage</AssemblyName>
     <RootNamespace>Portage.App</RootNamespace>
     <Product>Portage</Product>
-    <Version>1.1.0</Version>
   </PropertyGroup>
 
   <PropertyGroup>

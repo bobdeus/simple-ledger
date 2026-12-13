@@ -44,7 +44,7 @@ public sealed class ErrorReporter(AppServices services)
         copied = services.Platform.TrySetClipboard(report.FullText);
         try
         {
-            services.Platform.OpenLink(BuildMailto(report));
+            services.Platform.OpenLink(BuildMailto(report, services.SupportEmail));
             services.Trail.Action("Error report: email draft opened");
             return true;
         }
@@ -59,25 +59,25 @@ public sealed class ErrorReporter(AppServices services)
     public bool Copy(SavedReport report) => services.Platform.TrySetClipboard(report.FullText);
 
     /// <summary>A mailto link no longer than <see cref="MaxMailtoLength"/>: the essentials, trimmed until they fit.</summary>
-    public static string BuildMailto(SavedReport report)
+    public static string BuildMailto(SavedReport report, string recipient)
     {
         foreach (var frames in new[] { 6, 4, 2, 0 })
         {
             foreach (var limit in new[] { 400, 200, 100 })
             {
-                var link = Mailto(report, frames, limit);
+                var link = Mailto(report, recipient, frames, limit);
                 if (link.Length <= MaxMailtoLength)
                 {
                     return link;
                 }
             }
         }
-        return Mailto(report, 0, 40);
+        return Mailto(report, recipient, 0, 40);
     }
 
     public static string Subject(string summary) => $"{AppInfo.ProductName} problem: {Trim(OneLine(summary), 80)}";
 
-    private static string Mailto(SavedReport report, int frames, int limit)
+    private static string Mailto(SavedReport report, string recipient, int frames, int limit)
     {
         var lines = new List<string>
         {
@@ -106,7 +106,7 @@ public sealed class ErrorReporter(AppServices services)
         lines.Add("");
 
         var body = string.Join("%0D%0A", lines.Select(Uri.EscapeDataString));
-        return $"mailto:{AppInfo.SupportEmail}?subject={Uri.EscapeDataString(Subject(report.Summary))}&body={body}";
+        return $"mailto:{recipient}?subject={Uri.EscapeDataString(Subject(report.Summary))}&body={body}";
     }
 
     private string Build(string summary, string? messageShown, Exception? error, ActivitySnapshot activity, DateTimeOffset now)

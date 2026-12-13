@@ -54,6 +54,18 @@
                     <TextBlock Style="{StaticResource BodyText}" AutomationProperties.AutomationId="SettingsVersionText">
                         <Run Text="Simple Ledger" FontWeight="SemiBold" /> <Run Text="{Binding Version, Mode=OneWay}" />
                     </TextBlock>
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding Updates.IsEnabled, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Check for updates" Style="{StaticResource SecondaryButton}" Command="{Binding Updates.CheckCommand}"
+                                    AutomationProperties.AutomationId="SettingsCheckUpdatesButton" />
+                            <Button Content="Update now" Style="{StaticResource PrimaryButton}" Command="{Binding Updates.UpdateNowCommand}" Margin="12,0,0,0"
+                                    Visibility="{Binding Updates.Offer, Converter={StaticResource EmptyToCollapsed}}"
+                                    AutomationProperties.AutomationId="SettingsUpdateNowButton" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource BodyText}" Margin="0,6,0,0"
+                                   Visibility="{Binding Updates.StatusText, Converter={StaticResource EmptyToCollapsed}}"
+                                   AutomationProperties.AutomationId="SettingsUpdateStatusText" />
+                    </StackPanel>
                     <TextBlock Style="{StaticResource HelperText}" Margin="0,4,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="SettingsTrademarkText"
                                Text="QuickBooks is a registered trademark of Intuit Inc. This program is not affiliated with, endorsed by or approved by Intuit." />
                     <TextBlock Text="Your companies are kept in this folder:" Style="{StaticResource BodyText}" Margin="0,12,0,4" />

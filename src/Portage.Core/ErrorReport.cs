@@ -224,11 +224,13 @@ public static class ReportStore
     /// <c>Portage\Reports</c> under Simple Ledger's data folder: <c>SIMPLE_LEDGER_HOME</c> when set (as Simple Ledger itself
     /// honours it), else <c>%LOCALAPPDATA%\SimpleLedger</c>.
     /// </summary>
-    public static string FallbackFolder => Path.Combine(
+    public static string FallbackFolder => Path.Combine(DataHome, "Portage", "Reports");
+
+    /// <summary>Simple Ledger's data folder: <c>SIMPLE_LEDGER_HOME</c> when set, else <c>%LOCALAPPDATA%\SimpleLedger</c>.</summary>
+    public static string DataHome =>
         Environment.GetEnvironmentVariable("SIMPLE_LEDGER_HOME") is { Length: > 0 } home
             ? Path.GetFullPath(home)
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SimpleLedger"),
-        "Portage", "Reports");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SimpleLedger");
 
     /// <summary>
     /// Writes the report into <paramref name="outputFolder"/> when it exists and is writable, otherwise into

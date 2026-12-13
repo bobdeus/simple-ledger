@@ -45,6 +45,20 @@ public sealed class ExportLog
 
     public IReadOnlyList<string> Snapshot() { lock (_gate) return _lines.ToList(); }
 
+    /// <summary>
+    /// Forgets every line and stops writing to the last export's <c>_log.txt</c>, so nothing about the next company is
+    /// added to the previous company's files and nothing about the previous company goes into the next one's.
+    /// </summary>
+    public void StartOver()
+    {
+        lock (_gate)
+        {
+            _lines.Clear();
+            _filePath = null;
+            FileError = null;
+        }
+    }
+
     private void Append(string text)
     {
         try

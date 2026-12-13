@@ -17,7 +17,18 @@ Get both programs from the [latest release](../../releases/latest).
 
 Requirements: 64-bit Windows 10 (version 2004 or later) or Windows 11. Portage also needs QuickBooks Desktop installed on the same computer.
 
-The programs are not code-signed, so Windows may show a "Windows protected your PC" prompt the first time one is run. Choose **More info**, then **Run anyway**.
+The programs are not code-signed, so the first time a downloaded copy is started Windows may show "Windows protected your PC". To run it:
+
+1. Click **More info**.
+2. Click **Run anyway**.
+
+Or, before starting it, right-click the file, choose **Properties**, tick **Unblock** and click **OK**.
+
+## Updates
+
+Each program looks for a new version when it starts. When there is one, a banner says so: click **Update now** and the program downloads it, closes, and opens again as the new version. **Not now** hides the banner until the next start. Simple Ledger also has **Check for updates** under **Settings**, and Portage has it at the bottom of its window.
+
+Updating only replaces the program file. Companies, settings, backups and exports are never touched.
 
 ## Getting started
 
@@ -30,7 +41,7 @@ To bring over existing books:
 3. Choose what to export, or leave everything selected, and click **Export**. Portage writes a `Books-Export-<date>` folder on the Desktop.
 4. Run `SimpleLedger.exe`, choose **Bring in data from QuickBooks**, and point it at that folder. Simple Ledger checks every account balance against the exported balances and tells you whether they all match.
 
-Repeat for each company. **Switch company** moves between them.
+Repeat for each company. In Portage, **Switch company** lets go of the company it is connected to, so you can open the next one in QuickBooks and export it to its own folder. In Simple Ledger, **Switch company** moves between them.
 
 ## What Simple Ledger does
 
@@ -64,7 +75,7 @@ Both programs explain failures in plain language and say what to do next. Where 
 
 A report describes the program, the computer, the steps that led up to the problem and the error itself. It does not contain access keys, anything that was typed, or any names, amounts or other bookkeeping records.
 
-The address that reports are sent to is set when the programs are built (see below). The published releases are built without one, so the draft opens with no recipient.
+The address that reports are sent to is set when the programs are built (see below). The published releases are built without one, so the draft opens with no recipient. A copy built with an address writes it to `support-contact.txt` in the data folder, so after it updates itself to a published release its reports still go to the same address.
 
 ## Building from source
 
@@ -86,7 +97,21 @@ To have **Email this report** address its drafts to you, create a `Local.props` 
 </Project>
 ```
 
+To have the programs update themselves, also set `UpdateRepository` to the GitHub repository whose releases they should install, in the form `owner/repository`. A build without it never checks for updates.
+
+```xml
+    <UpdateRepository>owner/repository</UpdateRepository>
+```
+
 `Portage.exe --replay "<an export folder>"` runs Portage without QuickBooks by replaying an earlier export, which is useful for development on a computer that does not have QuickBooks installed. `--out "<folder>"` sets where the export is written.
+
+### Releasing a new version
+
+1. Set `<Version>` in `Directory.Build.props`. Both programs take their version from there.
+2. Commit and push.
+3. Run `.\release.ps1`. It checks that everything is committed and pushed, builds both programs without a support address and with `UpdateRepository` set to this repository, and publishes them as release `v<version>` on GitHub. It uses `$env:GITHUB_TOKEN` when set, otherwise the GitHub sign-in that Git already has. `-DryRun` does everything except publishing.
+
+The programs install the newest release that is newer than themselves, so a release is picked up the next time each program starts.
 
 ### Layout
 
@@ -96,6 +121,7 @@ To have **Email this report** address its drafts to you, create a `Local.props` 
 | `src/Ledger.App` | The Simple Ledger window (WPF). |
 | `src/Portage.Core` | The connection to QuickBooks Desktop, the export catalogue, and the conversion of responses to CSV. |
 | `src/Portage.App` | The Portage window (WPF). |
+| `src/Updates.Core` | Checking for, downloading and installing a new version of either program, and the support address that survives an update. |
 
 ### Libraries
 

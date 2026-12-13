@@ -9,7 +9,40 @@
         Foreground="{StaticResource TextBrush}"
         AutomationProperties.AutomationId="MainWindow">
     <Grid>
-        <ContentControl Content="{Binding Current}" Focusable="False" IsTabStop="False" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
+        <DockPanel>
+            <!-- Shown over the picker and the open company alike. -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource SuccessBanner}" Margin="24,12,24,0"
+                    Visibility="{Binding Updates.UpdatedNotice, Converter={StaticResource EmptyToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="OK" Style="{StaticResource LinkButton}" Command="{Binding Updates.DismissNoticeCommand}"
+                            Margin="12,0,0,0" AutomationProperties.AutomationId="UpdatedNoticeOkButton" />
+                    <TextBlock Text="{Binding Updates.UpdatedNotice}" Style="{StaticResource BodyText}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="UpdatedNoticeText" />
+                </DockPanel>
+            </Border>
+            <!-- A Border has no automation peer, so the banner's id sits on this wrapper. -->
+            <UserControl DockPanel.Dock="Top" Visibility="{Binding Updates.IsBannerVisible, Converter={StaticResource BoolToVisibility}}"
+                         AutomationProperties.AutomationId="UpdateBanner">
+                <Border Style="{StaticResource ErrorBanner}" Background="#E3ECF8" BorderBrush="#A9C3E6" Margin="24,12,24,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Not now" Style="{StaticResource SecondaryButton}" Command="{Binding Updates.LaterCommand}" Margin="12,0,0,0"
+                                    AutomationProperties.AutomationId="UpdateLaterButton" />
+                            <Button Content="Update now" Style="{StaticResource PrimaryButton}" Command="{Binding Updates.UpdateNowCommand}" Margin="12,0,0,0"
+                                    AutomationProperties.AutomationId="UpdateNowButton" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Updates.BannerText}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                                       AutomationProperties.AutomationId="UpdateBannerText" />
+                            <TextBlock Text="{Binding Updates.ProgressText}" Style="{StaticResource BodyText}" Margin="0,4,0,0"
+                                       Visibility="{Binding Updates.ProgressText, Converter={StaticResource EmptyToCollapsed}}"
+                                       AutomationProperties.AutomationId="UpdateProgressText" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </UserControl>
+            <ContentControl Content="{Binding Current}" Focusable="False" IsTabStop="False" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
+        </DockPanel>
         <Border Background="#D9F3F5F8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
             <Border Style="{StaticResource Card}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="40,28">
                 <StackPanel>

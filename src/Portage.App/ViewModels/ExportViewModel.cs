@@ -126,6 +126,22 @@ public sealed partial class ExportViewModel : ObservableObject
         ShowStopped("The export stopped: nothing was exported.", advice);
     }
 
+    /// <summary>Forgets the last export's progress and results, so none of it looks like it belongs to the next company.</summary>
+    public void Reset()
+    {
+        Results.Clear();
+        HasFinished = false;
+        FinishedWithProblems = false;
+        FinishedMessage = "";
+        Advice = "";
+        CanReport = false;
+        LastOutcome = null;
+        LastError = null;
+        TypesFinished = 0;
+        CurrentActivity = "";
+        if (ReportActions is not null) ReportActions.StatusText = "";
+    }
+
     /// <summary>Cancels a running export and completes once it has written its summary and finished cleaning up.</summary>
     public Task StopAsync()
     {
