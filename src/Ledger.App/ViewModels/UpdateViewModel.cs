@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ledger.App.Diagnostics;
@@ -24,11 +25,21 @@ public sealed partial class UpdateViewModel : ObservableObject
     private readonly ShellViewModel _shell;
     private readonly IReadOnlyList<string> _args;
     private readonly UpdateClient? _client;
+    private readonly DispatcherTimer _recheckTimer;
+    private bool _checkingInBackground;
 
     public UpdateViewModel(ShellViewModel shell, IReadOnlyList<string> args)
     {
         _shell = shell;
         _args = args;
+        _recheckTimer = new DispatcherTimer { Interval = RecheckEvery };
+        _recheckTimer.Tick += async (_, _) =>
+        {
+            if (!IsWorking && !IsChecking)
+            {
+                await CheckSilentlyAsync();
+            }
+        };
         if (UpdateFeed.Url(AppInfo.UpdateRepository) is { } feed)
         {
             _client = new UpdateClient(feed, "SimpleLedger");
@@ -39,6 +50,9 @@ public sealed partial class UpdateViewModel : ObservableObject
         }
     }
 
+    /// <summary>How often a program left open checks again. SIMPLE_LEDGER_UPDATE_RECHECK_SECONDS overrides it for testing.</summary>
+    public static TimeSpan RecheckEvery { get; } = FromEnvironment("SIMPLE_LEDGER_UPDATE_RECHECK_SECONDS", TimeSpan.FromHours(4));
+
     public IUpdateHost? Host { get; set; }
 
     /// <summary>False when this build has no update source: no check, no banner, and Settings shows the version only.</summary>
@@ -46,18 +60,13 @@ public sealed partial class UpdateViewModel : ObservableObject
 
     /// <summary>The newer version found by the last check.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BannerText), nameof(IsBannerVisible))]
+    [NotifyPropertyChangedFor(nameof(BannerText), nameof(IsBannerVisible), nameof(CornerText))]
     [NotifyCanExecuteChangedFor(nameof(UpdateNowCommand))]
     public partial UpdateOffer? Offer { get; private set; }
 
-    /// <summary>"Not now" was pressed; the banner stays hidden until the next start.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBannerVisible))]
-    public partial bool IsDismissed { get; private set; }
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBannerVisible), nameof(IsIdle))]
-    [NotifyCanExecuteChangedFor(nameof(UpdateNowCommand), nameof(LaterCommand), nameof(CheckCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UpdateNowCommand), nameof(CheckCommand))]
     public partial bool IsWorking { get; private set; }
 
     [ObservableProperty]
@@ -79,24 +88,43 @@ public sealed partial class UpdateViewModel : ObservableObject
 
     public string? BannerText => Offer is { } offer ? $"A new version of {AppInfo.ProductName} is ready ({offer.VersionText})." : null;
 
-    public bool IsBannerVisible => IsWorking || (Offer is not null && !IsDismissed);
+    /// <summary>"Update to version 1.2.1 now" on the button in the bottom corner, which stays while an update is waiting.</summary>
+    public string? CornerText => Offer is { } offer ? $"Update to version {offer.VersionText} now" : null;
+
+    /// <summary>The banner can't be dismissed: it stays while an update is waiting or being installed.</summary>
+    public bool IsBannerVisible => IsWorking || Offer is not null;
 
     public bool IsIdle => !IsWorking && !IsChecking;
 
     private AppServices Services => _shell.Services;
 
-    /// <summary>Checks once without holding anything up. A failure is only written to the log.</summary>
+    /// <summary>
+    /// Checks now without holding anything up, then again every <see cref="RecheckEvery"/> while the program is open.
+    /// A failure is only written to the log.
+    /// </summary>
     public async void CheckInBackground()
     {
         if (_client is null)
         {
             return;
         }
+        _recheckTimer.Start();
+        await CheckSilentlyAsync();
+    }
+
+    /// <summary>Shows a newer version than the one already offered; anything else leaves the current offer alone.</summary>
+    private async Task CheckSilentlyAsync()
+    {
+        if (_client is null || _checkingInBackground)
+        {
+            return;
+        }
+        _checkingInBackground = true;
         try
         {
             switch (await _client.CheckAsync(AppInfo.Version, AssetName, CancellationToken.None))
             {
-                case UpdateCheck.Available available:
+                case UpdateCheck.Available available when !IsWorking && (Offer is null || available.Offer.Version > Offer.Version):
                     Show(available.Offer);
                     break;
                 case UpdateCheck.Failed failed:
@@ -108,7 +136,17 @@ public sealed partial class UpdateViewModel : ObservableObject
         {
             Services.Log.Write("Checking for updates in the background", ex);
         }
+        finally
+        {
+            _checkingInBackground = false;
+        }
     }
+
+    /// <summary>A positive whole number of seconds from the environment, else the standard interval.</summary>
+    private static TimeSpan FromEnvironment(string variable, TimeSpan standard) =>
+        int.TryParse(Environment.GetEnvironmentVariable(variable), out var seconds) && seconds > 0
+            ? TimeSpan.FromSeconds(seconds)
+            : standard;
 
     private bool CanCheck => IsEnabled && IsIdle;
 
@@ -122,7 +160,6 @@ public sealed partial class UpdateViewModel : ObservableObject
             switch (await _client!.CheckAsync(AppInfo.Version, AssetName, CancellationToken.None))
             {
                 case UpdateCheck.Available available:
-                    IsDismissed = false;
                     Show(available.Offer);
                     break;
                 case UpdateCheck.Failed failed:
@@ -140,11 +177,6 @@ public sealed partial class UpdateViewModel : ObservableObject
             IsChecking = false;
         }
     }
-
-    [RelayCommand(CanExecute = nameof(CanLater))]
-    private void Later() => IsDismissed = true;
-
-    private bool CanLater => !IsWorking;
 
     [RelayCommand]
     private void DismissNotice() => UpdatedNotice = null;

@@ -25,12 +25,8 @@
                          AutomationProperties.AutomationId="UpdateBanner">
                 <Border Style="{StaticResource ErrorBanner}" Background="#E3ECF8" BorderBrush="#A9C3E6" Margin="24,12,24,0">
                     <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="Not now" Style="{StaticResource SecondaryButton}" Command="{Binding Updates.LaterCommand}" Margin="12,0,0,0"
-                                    AutomationProperties.AutomationId="UpdateLaterButton" />
-                            <Button Content="Update now" Style="{StaticResource PrimaryButton}" Command="{Binding Updates.UpdateNowCommand}" Margin="12,0,0,0"
-                                    AutomationProperties.AutomationId="UpdateNowButton" />
-                        </StackPanel>
+                        <Button DockPanel.Dock="Right" Content="Update now" Style="{StaticResource PrimaryButton}" Command="{Binding Updates.UpdateNowCommand}"
+                                VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.AutomationId="UpdateNowButton" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Updates.BannerText}" Style="{StaticResource BodyText}" FontWeight="SemiBold"
                                        AutomationProperties.AutomationId="UpdateBannerText" />
@@ -41,6 +37,15 @@
                     </DockPanel>
                 </Border>
             </UserControl>
+            <!-- Always shown: the version, and a pulsing update button for as long as an update is waiting. -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,16,6">
+                <Button Content="{Binding Updates.CornerText}" Style="{StaticResource UpdatePillButton}" Command="{Binding Updates.UpdateNowCommand}"
+                        VerticalAlignment="Center" Margin="0,0,12,0"
+                        Visibility="{Binding Updates.Offer, Converter={StaticResource EmptyToCollapsed}}"
+                        AutomationProperties.AutomationId="CornerUpdateButton" />
+                <TextBlock Text="{Binding VersionText}" Style="{StaticResource MutedText}" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="AppVersionText" />
+            </StackPanel>
             <ContentControl Content="{Binding Current}" Focusable="False" IsTabStop="False" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}" />
         </DockPanel>
         <Border Background="#D9F3F5F8" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">

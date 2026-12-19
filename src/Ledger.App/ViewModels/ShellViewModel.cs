@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Ledger.App.Diagnostics;
 using Ledger.Core;
 using Ledger.Core.Sync;
 
@@ -29,6 +30,9 @@ public sealed partial class ShellViewModel(AppServices services, IReadOnlyList<s
     public CompanyViewModel? Company => Current as CompanyViewModel;
 
     public string WindowTitle => Company is { } company ? $"{company.CompanyName} - Simple Ledger" : "Simple Ledger";
+
+    /// <summary>Shown in the corner of the window on every screen.</summary>
+    public string VersionText => "Version " + AppInfo.Version;
 
     partial void OnCurrentChanged(ObservableObject? value) => NotifyTitleChanged();
 
