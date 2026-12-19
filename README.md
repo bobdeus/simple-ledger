@@ -112,8 +112,11 @@ For even more detail, QuickBooks' own SDK log can be made verbose by hand: in `q
 ### Releasing a new version
 
 1. Set `<Version>` in `Directory.Build.props`. Both programs take their version from there.
-2. Commit and push.
-3. Run `.\release.ps1`. It checks that everything is committed and pushed, builds both programs without a support address and with `UpdateRepository` set to this repository, and publishes them as release `v<version>` on GitHub. It uses `$env:GITHUB_TOKEN` when set, otherwise the GitHub sign-in that Git already has. `-DryRun` does everything except publishing.
+2. Commit and push to `main`. The body of the commit message becomes the release notes.
+
+GitHub does the rest: the workflow in `.github/workflows/release.yml` runs on every push to `main`, and when `v<version>` has not been released yet it runs `release.ps1` on a Windows machine at GitHub. A push that leaves the version alone finds the release already there and stops. Progress is under the repository's **Actions** tab, where the workflow can also be started by hand.
+
+`release.ps1` checks that everything is committed and pushed, builds both programs without a support address and with `UpdateRepository` set to this repository, and publishes them as release `v<version>` on GitHub. It can still be run from a developer's computer with `.\release.ps1`, where it uses `$env:GITHUB_TOKEN` when set, otherwise the GitHub sign-in that Git already has. `-DryRun` does everything except publishing.
 
 The programs install the newest release that is newer than themselves, so a release is picked up the next time each program starts.
 

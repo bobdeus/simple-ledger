@@ -1,0 +1,57 @@
+name: Release
+
+# Publishes release v<Version> whenever main holds a <Version> in Directory.Build.props that has not been released yet.
+# A push that leaves the version alone finds its tag already there and stops. The work is done by release.ps1, the same
+# script that releases from a developer's computer.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: See whether this version is already released
+        id: version
+        run: |
+          [xml]$props = Get-Content Directory.Build.props -Raw
+          $version = ($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ }) | Select-Object -First 1
+          $tag = "v$version"
+          $existing = git ls-remote --tags origin "refs/tags/$tag"
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't list the tags on origin." }
+          if ($existing) {
+              Write-Host "$tag is already released. Nothing to do."
+              "release=false" >> $env:GITHUB_OUTPUT
+          }
+          else {
+              Write-Host "$tag has no release yet."
+              "release=true" >> $env:GITHUB_OUTPUT
+          }
+
+      - uses: actions/setup-dotnet@v5
+        if: steps.version.outputs.release == 'true'
+        with:
+          dotnet-version: 10.0.x
+
+      # Windows PowerShell, which is what release.ps1 is run with everywhere else. The notes are the commit message's body.
+      - name: Build both programs and publish the release
+        if: steps.version.outputs.release == 'true'
+        shell: powershell
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $body = @(git log -1 --format=%b | Where-Object { $_ -notmatch '^Co-Authored-By:' })
+          $notes = ($body -join "`n").Trim()
+          if ($notes) { .\release.ps1 -Notes $notes } else { .\release.ps1 }
+          exit $LASTEXITCODE
