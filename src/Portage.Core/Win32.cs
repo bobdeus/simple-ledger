@@ -13,6 +13,10 @@ internal static class Win32
     private const int TokenElevation = 20;
     private const int SmRemoteSession = 0x1000;
     private const uint GwOwner = 4;
+    private const int GwlExStyle = -20;
+    private const long WsExLayered = 0x80000;
+    private const uint LwaAlpha = 2;
+    private const int DwmwaCloaked = 14;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> AccountNames = new();
 
@@ -84,6 +88,43 @@ internal static class Win32
     }
 
     public static IntPtr OwnerOf(IntPtr window) => GetWindow(window, GwOwner);
+
+    public static ScreenRect? BoundsOf(IntPtr window) =>
+        GetWindowRect(window, out var r) ? new ScreenRect(r.Left, r.Top, r.Right, r.Bottom) : null;
+
+    /// <summary>The monitors of this session, in the same coordinates as <see cref="BoundsOf"/>.</summary>
+    public static List<ScreenRect> Screens()
+    {
+        var screens = new List<ScreenRect>();
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr _, IntPtr _, ref Rect r, IntPtr _) =>
+        {
+            screens.Add(new ScreenRect(r.Left, r.Top, r.Right, r.Bottom));
+            return true;
+        }, IntPtr.Zero);
+        return screens;
+    }
+
+    /// <summary>True when Windows keeps a visible window off the screen, as it does for one on another virtual desktop.</summary>
+    public static bool IsCloaked(IntPtr window) =>
+        DwmGetWindowAttribute(window, DwmwaCloaked, out var cloaked, sizeof(int)) == 0 && cloaked != 0;
+
+    /// <summary>True when the window is drawn with no opacity at all.</summary>
+    public static bool IsFullyTransparent(IntPtr window) =>
+        (GetWindowLongPtr(window, GwlExStyle).ToInt64() & WsExLayered) != 0
+        && GetLayeredWindowAttributes(window, out _, out var alpha, out var flags) && (flags & LwaAlpha) != 0 && alpha == 0;
+
+    /// <summary>The visible controls inside a window, in the order Windows lists them.</summary>
+    public static List<QuickBooksControl> ControlsOf(IntPtr window, int limit)
+    {
+        var controls = new List<QuickBooksControl>();
+        EnumChildWindows(window, (child, _) =>
+        {
+            if (!IsWindowVisible(child)) return true;
+            controls.Add(new QuickBooksControl(WindowClass(child), WindowText(child), IsWindowEnabled(child)));
+            return controls.Count < limit;
+        }, IntPtr.Zero);
+        return controls;
+    }
 
     private static string? AccountOf(IntPtr token)
     {
@@ -164,4 +205,30 @@ internal static class Win32
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr window, StringBuilder name, int maxCount);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Rect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    private delegate bool MonitorEnumProc(IntPtr monitor, IntPtr deviceContext, ref Rect bounds, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr window, out Rect bounds);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumDisplayMonitors(IntPtr deviceContext, IntPtr clip, MonitorEnumProc callback, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumChildWindows(IntPtr window, EnumWindowsProc callback, IntPtr parameter);
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern IntPtr GetWindowLongPtr(IntPtr window, int index);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetLayeredWindowAttributes(IntPtr window, out uint colourKey, out byte alpha, out uint flags);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
 }

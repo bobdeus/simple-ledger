@@ -11,6 +11,7 @@
     <AssemblyName>SimpleLedger</AssemblyName>
     <Product>Simple Ledger</Product>
     <AssemblyTitle>Simple Ledger</AssemblyTitle>
+    <ApplicationIcon>Assets\SimpleLedger.ico</ApplicationIcon>
     <!-- The Fluent theme (ThemeMode) is marked experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>

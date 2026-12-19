@@ -9,9 +9,41 @@ namespace Portage.Core;
 public sealed record QuickBooksProcess(
     string Name, int Id, int? SessionId, DateTime? Started, string? ImagePath, bool? Is32Bit, bool? Elevated, string? ElevationProblem, string? Account);
 
+/// <summary>A rectangle in screen coordinates.</summary>
+public readonly record struct ScreenRect(int Left, int Top, int Right, int Bottom)
+{
+    public int Width => Right - Left;
+    public int Height => Bottom - Top;
+}
+
+/// <summary>A visible control (button, label, text box) inside a QuickBooks box.</summary>
+public sealed record QuickBooksControl(string ClassName, string Text, bool Enabled);
+
 /// <summary>A visible top-level window of a main QuickBooks program.</summary>
 public sealed record QuickBooksWindow(
-    IntPtr Handle, int ProcessId, string ClassName, string Title, bool Enabled, IntPtr Owner, bool Minimised, bool Hung, bool Foreground);
+    IntPtr Handle, int ProcessId, string ClassName, string Title, bool Enabled, IntPtr Owner, bool Minimised, bool Hung, bool Foreground)
+{
+    /// <summary>Where the window is; null when Windows would not say.</summary>
+    public ScreenRect? Bounds { get; init; }
+
+    /// <summary>How much of the window lies on a monitor, 0 to 100; null when that is unknown or the window is minimised.</summary>
+    public int? OnScreenPercent { get; init; }
+
+    public bool Cloaked { get; init; }
+    public bool Transparent { get; init; }
+
+    /// <summary>The controls inside it; only read for boxes, which are the windows that have an owner.</summary>
+    public IReadOnlyList<QuickBooksControl> Controls { get; init; } = [];
+
+    /// <summary>Why nobody can see this window although Windows calls it visible, or null when it can be seen.</summary>
+    public string? Unseen =>
+        OnScreenPercent == 0 ? "OFF-SCREEN: no part of it is on any monitor"
+        : Cloaked ? "NOT SHOWN: Windows is keeping it off the screen, as it does for a window on another virtual desktop"
+        : Transparent ? "INVISIBLE: it is fully transparent"
+        : Bounds is { } b && (b.Width <= 0 || b.Height <= 0) ? "INVISIBLE: it has no size"
+        : OnScreenPercent < 50 ? $"only {OnScreenPercent}% of it is on a monitor"
+        : null;
+}
 
 /// <summary>Another QuickBooks or Intuit program (database server, update service and so on).</summary>
 public sealed record QuickBooksHelper(string Name, int Id, int? SessionId);
@@ -27,6 +59,9 @@ public sealed class QuickBooksSnapshot
     public required IReadOnlyList<QuickBooksWindow> Windows { get; init; }
 
     public required IReadOnlyDictionary<int, int> HiddenWindows { get; init; }
+
+    /// <summary>The monitors, in the coordinates the window positions use.</summary>
+    public IReadOnlyList<ScreenRect> Screens { get; init; } = [];
     public required int? OwnSessionId { get; init; }
     public required bool? OwnElevated { get; init; }
     public required TimeSpan Took { get; init; }
@@ -69,7 +104,8 @@ public sealed class QuickBooksSnapshot
             {
                 var enabled = process.Where(w => w.Enabled).ToList();
                 if (enabled.Count > 0 && process.Any(w => !w.Enabled && w.Owner == IntPtr.Zero))
-                    return $"QuickBooks has a box open: {string.Join(", ", enabled.Select(w => $"\"{TitleOf(w)}\""))}";
+                    return "QuickBooks has a box open: " + string.Join(", ", enabled.Select(w =>
+                        $"\"{TitleOf(w)}\"" + (w.Unseen is { } unseen ? $" ({unseen}, at {Place(w)})" : "")));
             }
 
             if (Windows.Count == 0 && Processes.Any(p => p.SessionId is null || p.SessionId == OwnSessionId))
@@ -83,12 +119,15 @@ public sealed class QuickBooksSnapshot
     public string Signature =>
         string.Join("|", Processes.OrderBy(p => p.Id).Select(p => $"{p.Name}:{p.Id}:{p.SessionId}:{p.Elevated}"))
         + "#" + string.Join("|", Helpers.OrderBy(h => h.Id).Select(h => $"{h.Name}:{h.Id}"))
-        + "#" + string.Join("|", Windows.OrderBy(w => w.Handle).Select(w => $"{w.Handle}:{w.Title}:{w.Enabled}:{w.Hung}"));
+        + "#" + string.Join("|", Windows.OrderBy(w => w.Handle).Select(w => $"{w.Handle}:{w.Title}:{w.Enabled}:{w.Hung}:{w.Unseen}"));
 
     /// <summary>The full description: one process or window per line, ending with the conclusion.</summary>
     public IReadOnlyList<string> Describe()
     {
         var lines = new List<string>();
+        if (Screens.Count > 0)
+            lines.Add("monitors: " + string.Join("; ", Screens.Select(s =>
+                $"{s.Width}x{s.Height} at {s.Left},{s.Top}{(s is { Left: 0, Top: 0 } ? " (main)" : "")}")));
         if (Processes.Count == 0) lines.Add("no main QuickBooks program (QBW, QBW32 or QBW64) is running");
         foreach (var p in Processes)
         {
@@ -107,7 +146,11 @@ public sealed class QuickBooksSnapshot
                 if (w.Minimised) state.Add("minimised");
                 if (w.Hung) state.Add("NOT RESPONDING");
                 if (w.Foreground) state.Add("foreground");
+                if (!w.Minimised) state.Add(Place(w));
+                if (w.Unseen is { } unseen) state.Add(unseen);
                 lines.Add($"  window 0x{w.Handle:X} \"{TitleOf(w)}\" class {w.ClassName}, {string.Join(", ", state)}");
+                foreach (var c in w.Controls)
+                    lines.Add($"    control {c.ClassName} \"{c.Text}\"{(c.Enabled ? "" : ", DISABLED")}");
             }
             if (!Windows.Any(w => w.ProcessId == p.Id)) lines.Add("  no visible window");
             if (HiddenWindows.GetValueOrDefault(p.Id) is var hidden and > 0) lines.Add($"  {hidden} hidden window{(hidden == 1 ? "" : "s")} (not listed)");
@@ -121,6 +164,9 @@ public sealed class QuickBooksSnapshot
         lines.Add("=> " + Summary);
         return lines;
     }
+
+    private static string Place(QuickBooksWindow w) =>
+        w.Bounds is { } b ? $"{b.Left},{b.Top} size {b.Width}x{b.Height}" : "position unknown";
 
     private static string TitleOf(QuickBooksWindow w) => w.Title.Length > 0 ? w.Title : $"(untitled {w.ClassName})";
 
@@ -143,6 +189,7 @@ public static class QuickBooksProbe
         var helpers = new List<QuickBooksHelper>();
         var windows = new List<QuickBooksWindow>();
         var hidden = new Dictionary<int, int>();
+        var screens = new List<ScreenRect>();
         var problems = new List<string>();
         int? ownSession = null;
         bool? ownElevated = null;
@@ -184,6 +231,7 @@ public static class QuickBooksProbe
             {
                 var ids = processes.Select(p => p.Id).ToHashSet();
                 var foreground = Win32.GetForegroundWindow();
+                screens = Win32.Screens();
                 Win32.EnumWindows((window, _) =>
                 {
                     Win32.GetWindowThreadProcessId(window, out var pid);
@@ -193,9 +241,18 @@ public static class QuickBooksProbe
                         hidden[pid] = hidden.GetValueOrDefault(pid) + 1;
                         return true;
                     }
+                    var owner = Win32.OwnerOf(window);
+                    var minimised = Win32.IsIconic(window);
+                    var bounds = Win32.BoundsOf(window);
                     windows.Add(new QuickBooksWindow(window, pid, Win32.WindowClass(window), Win32.WindowText(window),
-                        Win32.IsWindowEnabled(window), Win32.OwnerOf(window), Win32.IsIconic(window), Win32.IsHungAppWindow(window),
-                        window == foreground));
+                        Win32.IsWindowEnabled(window), owner, minimised, Win32.IsHungAppWindow(window), window == foreground)
+                    {
+                        Bounds = bounds,
+                        OnScreenPercent = minimised || bounds is null || screens.Count == 0 ? null : OnScreen(bounds.Value, screens),
+                        Cloaked = Win32.IsCloaked(window),
+                        Transparent = Win32.IsFullyTransparent(window),
+                        Controls = owner == IntPtr.Zero ? [] : Win32.ControlsOf(window, 40),
+                    });
                     return true;
                 }, IntPtr.Zero);
             }
@@ -212,11 +269,27 @@ public static class QuickBooksProbe
             Helpers = helpers,
             Windows = windows,
             HiddenWindows = hidden,
+            Screens = screens,
             OwnSessionId = ownSession,
             OwnElevated = ownElevated,
             Took = timer.Elapsed,
             Problems = problems,
         };
+    }
+
+    /// <summary>The share of a window that lies on some monitor; monitors never overlap, so the parts add up.</summary>
+    private static int OnScreen(ScreenRect window, IReadOnlyList<ScreenRect> screens)
+    {
+        long area = (long)window.Width * window.Height;
+        if (area <= 0) return 0;
+        long shown = 0;
+        foreach (var s in screens)
+        {
+            long width = Math.Min(window.Right, s.Right) - Math.Max(window.Left, s.Left);
+            long height = Math.Min(window.Bottom, s.Bottom) - Math.Max(window.Top, s.Top);
+            if (width > 0 && height > 0) shown += width * height;
+        }
+        return (int)(shown * 100 / area);
     }
 
     private static QuickBooksProcess Inspect(Process process, string name)
