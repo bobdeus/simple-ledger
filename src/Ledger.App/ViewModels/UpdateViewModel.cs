@@ -51,7 +51,7 @@ public sealed partial class UpdateViewModel : ObservableObject
     }
 
     /// <summary>How often a program left open checks again. SIMPLE_LEDGER_UPDATE_RECHECK_SECONDS overrides it for testing.</summary>
-    public static TimeSpan RecheckEvery { get; } = FromEnvironment("SIMPLE_LEDGER_UPDATE_RECHECK_SECONDS", TimeSpan.FromHours(4));
+    public static TimeSpan RecheckEvery { get; } = FromEnvironment("SIMPLE_LEDGER_UPDATE_RECHECK_SECONDS", TimeSpan.FromMinutes(30));
 
     public IUpdateHost? Host { get; set; }
 

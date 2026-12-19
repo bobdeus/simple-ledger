@@ -26,7 +26,7 @@ Or, before starting it, right-click the file, choose **Properties**, tick **Unbl
 
 ## Updates
 
-Each program looks for a new version when it starts. When there is one, a banner says so: click **Update now** and the program downloads it, closes, and opens again as the new version. In Portage, **Not now** hides the banner until the next start. Simple Ledger has no **Not now**: its banner stays until the update is installed, and a flashing **Update to version … now** button also stays in the bottom right corner. Simple Ledger checks again every few hours while it is open, and always shows its version number in the bottom right corner. Simple Ledger also has **Check for updates** under **Settings**, and Portage has it at the bottom of its window.
+Each program looks for a new version when it starts. When there is one, a banner says so: click **Update now** and the program downloads it, closes, and opens again as the new version. In Portage, **Not now** hides the banner until the next start. Simple Ledger has no **Not now**: its banner stays until the update is installed, and a flashing **Update to version … now** button also stays in the bottom right corner. Simple Ledger checks again every 30 minutes while it is open, and always shows its version number in the bottom right corner. Simple Ledger also has **Check for updates** under **Settings**, and Portage has it at the bottom of its window.
 
 Updating only replaces the program file. Companies, settings, backups and exports are never touched.
 
