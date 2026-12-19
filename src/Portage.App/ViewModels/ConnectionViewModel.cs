@@ -52,6 +52,8 @@ public sealed partial class ConnectionViewModel(string? replayFolder, ExportLog 
     [RelayCommand(CanExecute = nameof(CanConnect))]
     private async Task ConnectAsync()
     {
+        diagnostics.Debug("UI", "The user clicked \"Connect to QuickBooks\" (company file: " +
+            (string.IsNullOrWhiteSpace(CompanyFilePath) ? "the one open in QuickBooks" : CompanyFilePath.Trim()) + ")");
         State = ConnectionState.Connecting;
         Problem = null;
         LastError = null;
@@ -89,7 +91,11 @@ public sealed partial class ConnectionViewModel(string? replayFolder, ExportLog 
 
     /// <summary>Gives up waiting for QuickBooks (for instance when its permission box never appeared).</summary>
     [RelayCommand(CanExecute = nameof(CanStopWaiting))]
-    private void StopWaiting() => _connecting?.Cancel();
+    private void StopWaiting()
+    {
+        diagnostics.Debug("UI", "The user clicked \"Stop waiting\"");
+        _connecting?.Cancel();
+    }
 
     /// <summary>QuickBooks went away during an export: drop the session and ask the user to reconnect.</summary>
     public void MarkLost(string reason)

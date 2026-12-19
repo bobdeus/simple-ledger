@@ -32,8 +32,10 @@ public partial class App : Application
         {
             _ = ExeSwap.CleanUpLeftoversAsync(Environment.ProcessPath);
             RememberSupportContact();
-            var viewModel = new MainViewModel(AppOptions.Parse(e.Args));
+            var options = AppOptions.Parse(e.Args);
+            var viewModel = new MainViewModel(options);
             new MainWindow(viewModel).Show();
+            if (options.Debug) viewModel.ShowDebugLog();
             viewModel.Updates.CheckInBackground();
         }
         catch (Exception ex)

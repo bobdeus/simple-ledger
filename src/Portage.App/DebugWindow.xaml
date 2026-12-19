@@ -1,0 +1,33 @@
+<Window x:Class="Portage.App.DebugWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Portage debug log" Width="1000" Height="620" MinWidth="520" MinHeight="320"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" FontSize="14">
+    <DockPanel Margin="16,12">
+        <TextBox DockPanel.Dock="Top" AutomationProperties.AutomationId="DebugLogPath" Text="{Binding LogPathText, Mode=OneWay}"
+                 IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0" FontSize="13" TextWrapping="Wrap" />
+
+        <TextBlock DockPanel.Dock="Top" AutomationProperties.AutomationId="DebugWaitingCallText" Text="{Binding WaitingCallText}"
+                   FontSize="15" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <TextBlock DockPanel.Dock="Top" AutomationProperties.AutomationId="DebugQuickBooksStateText" Text="{Binding QuickBooksStateText}"
+                   FontSize="15" TextWrapping="Wrap" Margin="0,2,0,0" />
+
+        <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,8">
+            <Button AutomationProperties.AutomationId="DebugCopyAllButton" Content="Copy all" Command="{Binding CopyAllCommand}"
+                    MinHeight="34" Padding="12,0" Margin="0,0,8,4" />
+            <Button AutomationProperties.AutomationId="DebugOpenFileButton" Content="Open log file" Command="{Binding OpenFileCommand}"
+                    MinHeight="34" Padding="12,0" Margin="0,0,8,4" />
+            <Button AutomationProperties.AutomationId="DebugShowFolderButton" Content="Show in folder" Command="{Binding ShowInFolderCommand}"
+                    MinHeight="34" Padding="12,0" Margin="0,0,8,4" />
+            <Button AutomationProperties.AutomationId="DebugProbeButton" Content="Check QuickBooks now" Command="{Binding ProbeCommand}"
+                    MinHeight="34" Padding="12,0" Margin="0,0,16,4" />
+            <CheckBox AutomationProperties.AutomationId="DebugRawXmlCheckBox" IsChecked="{Binding CaptureRawXml}" VerticalAlignment="Center"
+                      Margin="0,0,16,4" Content="Also save the raw QuickBooks requests and replies (these contain company records)" />
+            <TextBlock AutomationProperties.AutomationId="DebugStatusText" Text="{Binding StatusText}" VerticalAlignment="Center"
+                       Foreground="#5C5C5C" Margin="0,0,0,4" />
+        </WrapPanel>
+
+        <TextBox x:Name="LogBox" AutomationProperties.AutomationId="DebugLogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12"
+                 TextWrapping="NoWrap" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Visible" />
+    </DockPanel>
+</Window>

@@ -45,6 +45,8 @@ public static class ErrorReport
 
     private const int MaxEssentialLength = 300;
 
+    private const int DebugLines = 300;
+
     private const string CheckTwoMarker = "CHECK 2 PASSED: got account '";
 
     public static string FileName(DateTimeOffset when) => $"_error-report-{when:yyyyMMdd-HHmmss}.txt";
@@ -66,6 +68,7 @@ public static class ErrorReport
         Field("Program", $"{c.AppName} {c.AppVersion}");
         Field("Report time", now.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
         foreach (var (name, value) in ReportEnvironment.Collect()) Field(name, value);
+        Field("Debug log", c.Diagnostics is { } d ? d.DebugLogPath ?? $"(none: {d.DebugLogError})" : null);
 
         var info = c.Diagnostics?.Host;
         Heading("QuickBooks installation and session");
@@ -108,6 +111,15 @@ public static class ErrorReport
         Heading("_log.txt");
         if (c.LogLines.Count == 0) Line("  (empty)");
         foreach (var l in RedactLog(c.LogLines)) Line("  " + l);
+
+        Heading($"DEBUG LOG (last {DebugLines} lines)");
+        var debug = c.Diagnostics?.RecentLines(DebugLines) ?? [];
+        // QuickBooks' SDK log copies whole requests and replies when DumpRequestData is on, and the report promises no records.
+        var dropSdkLines = c.Diagnostics?.SdkLogMayContainRecords == true;
+        if (dropSdkLines) Line("  (lines from QuickBooks' own SDK log are left out: it is set to record company data)");
+        if (debug.Count == 0) Line("  (empty)");
+        foreach (var l in RedactLog(debug))
+            if (!dropSdkLines || !l.Contains("] QBSDK ", StringComparison.Ordinal)) Line("  " + l);
         return sb.ToString();
     }
 

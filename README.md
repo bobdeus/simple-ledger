@@ -105,6 +105,10 @@ To have the programs update themselves, also set `UpdateRepository` to the GitHu
 
 `Portage.exe --replay "<an export folder>"` runs Portage without QuickBooks by replaying an earlier export, which is useful for development on a computer that does not have QuickBooks installed. `--out "<folder>"` sets where the export is written.
 
+Portage always writes a debug log, line by line as it happens, to `%LOCALAPPDATA%\SimpleLedger\Portage\Logs\portage-debug-<date>-<process>.log` (under `SIMPLE_LEDGER_HOME` when that is set); logs older than two weeks are deleted. It records each call into QuickBooks and how long it took, what QuickBooks' windows and processes looked like while Portage waited, and new lines from QuickBooks' own SDK log. The **Debug log** link at the bottom of the window shows it live. `--debug` opens that window at startup, and `--debug-xml` also saves every raw request and reply beside the log (these contain company records).
+
+For even more detail, QuickBooks' own SDK log can be made verbose by hand: in `qbsdk.ini` (beside `qbsdklog.txt`, usually in `C:\ProgramData\Intuit\QuickBooks`) set `Level=verbose` and `UnlimitedSize=Y` under `[Log]`, then restart QuickBooks. Set it back afterwards, because verbose logging slows QuickBooks down.
+
 ### Releasing a new version
 
 1. Set `<Version>` in `Directory.Build.props`. Both programs take their version from there.

@@ -106,6 +106,8 @@ public sealed partial class Exporter(ICompanySession session, ExportLog log, Run
             info.Country = host["Country"]?.InnerText;
             info.FileMode = host["QBFileMode"]?.InnerText;
             info.SupportedXmlVersions = string.Join(", ", host.GetElementsByTagName("SupportedQBXMLVersion").Cast<XmlNode>().Select(n => n.InnerText));
+            diagnostics.Debug("QB", $"Host: {info.ProductName}, version {info.Version}, country {info.Country}, file mode {info.FileMode}, " +
+                                    $"qbXML versions supported: {info.SupportedXmlVersions}");
         }
         catch (Exception ex) when (ex is SessionCallException or BadResponseException or SessionLostException)
         {
@@ -278,11 +280,17 @@ public sealed partial class Exporter(ICompanySession session, ExportLog log, Run
     private XmlElement Send(string type, string attributes, string body, string label, CancellationToken ct, Action? onSlow = null)
     {
         var request = RequestXml.BuildQuery(type, attributes, body);
+        var call = $"{type}QueryRq ({label})";
+        var rawName = $"{type}-{label}";
+        diagnostics.Debug("XML", $"request {call}: {request}");
+        diagnostics.SaveRawXml(rawName, "request", request);
         var timer = Stopwatch.StartNew();
         string response;
         try
         {
-            response = Call(request, ct, onSlow);
+            response = Call(request, call, ct, onSlow);
+            diagnostics.Debug("XML", $"reply to {call}: {response.Length:N0} characters after {timer.Elapsed.TotalSeconds:0.000}s");
+            diagnostics.SaveRawXml(rawName, "reply", response);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -302,11 +310,14 @@ public sealed partial class Exporter(ICompanySession session, ExportLog log, Run
         }
     }
 
-    private string Call(string requestXml, CancellationToken ct, Action? onSlow)
+    private string Call(string requestXml, string label, CancellationToken ct, Action? onSlow)
     {
         if (SessionLostReason is { } lost) throw new SessionLostException("QuickBooks is not answering any more: " + lost);
 
+        // Ended by the task, not by this method, so an abandoned request still shows as in flight until QuickBooks lets go.
+        var watch = diagnostics.Watch($"ProcessRequest {label}");
         var call = Task.Run(() => session.ProcessRequest(requestXml));
+        _ = call.ContinueWith(_ => watch.Dispose(), TaskScheduler.Default);
         var timer = Stopwatch.StartNew();
         var slowReported = false;
         try

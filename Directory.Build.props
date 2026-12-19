@@ -20,7 +20,7 @@
     <UpdateRepository></UpdateRepository>
 
     <!-- The version of both programs. release.ps1 publishes it as the release tag v<Version>. -->
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
   </PropertyGroup>
 
   <!-- Optional machine-specific settings that are not committed. -->

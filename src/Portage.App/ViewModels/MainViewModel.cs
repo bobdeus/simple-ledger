@@ -29,14 +29,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
     private string _outputFolder;
 
+    /// <summary>The call QuickBooks is being waited on, such as "Now: BeginSession · waiting 14 s"; empty when none.</summary>
+    [ObservableProperty]
+    private string _waitingCallText = "";
+
+    /// <summary>The latest conclusion about QuickBooks, such as "QuickBooks: has a box open: "Warning"".</summary>
+    [ObservableProperty]
+    private string _quickBooksStateText = "";
+
+    private DebugWindow? _debugWindow;
+
     public MainViewModel(AppOptions options)
     {
-        _log.LineWritten += line => Application.Current.Dispatcher.BeginInvoke(() => AppendLog(line));
+        _diagnostics.StartDebugLog(AppInfo.Name, AppInfo.Version, options.Arguments);
+        if (options.DebugXml) _diagnostics.CaptureRawXml = true;
+        _diagnostics.WaitChanged += () => Application.Current?.Dispatcher.BeginInvoke(RefreshWait);
+        RefreshWait();
+
+        _log.LineWritten += line =>
+        {
+            _diagnostics.Debug("LOG", line);
+            Application.Current.Dispatcher.BeginInvoke(() => AppendLog(line));
+        };
 
         ReplayFolder = options.ReplayFolder;
         Connection = new ConnectionViewModel(options.ReplayFolder, _log, _diagnostics);
         Selection = new SelectionViewModel();
-        Export = new ExportViewModel();
+        Export = new ExportViewModel { Diagnostics = _diagnostics };
         _folderChosenByUser = options.OutputFolder is not null;
         _chosenFolder = _outputFolder = options.OutputFolder ?? DefaultFolder();
         Updates = new UpdateViewModel(options.Arguments, _diagnostics,
@@ -93,6 +112,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task ExportAsync()
     {
+        _diagnostics.Debug("UI", "The user clicked \"Export\": " +
+            (Selection.ExportEverything ? "everything" : string.Join(", ", Selection.SelectedTypes.Select(t => t.Name))) + $" into {_chosenFolder}");
         _choicesReopened = false;
         string folder;
         try
@@ -166,7 +187,36 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }.ShowDialog();
     }
 
-    public void Dispose() => Connection.Dispose();
+    /// <summary>The always-available "Debug log" link: shows the live debug log window, or brings it forward.</summary>
+    [RelayCommand]
+    private void OpenDebugLog()
+    {
+        _diagnostics.Debug("UI", "The user clicked \"Debug log\"");
+        ShowDebugLog();
+    }
+
+    /// <summary>Shows the debug log window (one at a time), or brings it forward if it is already open.</summary>
+    public void ShowDebugLog()
+    {
+        if (_debugWindow is not null)
+        {
+            if (_debugWindow.WindowState == WindowState.Minimized) _debugWindow.WindowState = WindowState.Normal;
+            _debugWindow.Activate();
+            return;
+        }
+        _debugWindow = new DebugWindow(new DebugLogViewModel(_diagnostics));
+        _debugWindow.Closed += (_, _) => _debugWindow = null;
+        _debugWindow.Show();
+    }
+
+    /// <summary>Closes the debug log window, so the program can end when the main window closes.</summary>
+    public void CloseDebugLog() => _debugWindow?.Close();
+
+    public void Dispose()
+    {
+        Connection.Dispose();
+        _diagnostics.Dispose();
+    }
 
     private static string DefaultFolder() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"Books-Export-{DateTime.Now:yyyyMMdd-HHmm}");
@@ -213,6 +263,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SwitchCompanyCommand.NotifyCanExecuteChanged();
         Updates.UpdateNowCommand.NotifyCanExecuteChanged();
     }
+
+    private void RefreshWait()
+    {
+        WaitingCallText = WaitText(_diagnostics.CurrentWait);
+        QuickBooksStateText = StateText(_diagnostics.QuickBooksSummary);
+    }
+
+    /// <summary>"Now: BeginSession · waiting 14 s", or empty when nothing is in flight.</summary>
+    public static string WaitText(WaitStatus? wait) =>
+        wait is null ? "" : $"Now: {wait.Call} · waiting {(int)(DateTimeOffset.Now - wait.Started).TotalSeconds} s";
+
+    /// <summary>"QuickBooks: ..." from a conclusion that usually starts with "QuickBooks".</summary>
+    public static string StateText(string summary) =>
+        "QuickBooks: " + (summary.StartsWith("QuickBooks ", StringComparison.Ordinal) ? summary["QuickBooks ".Length..] : summary);
 
     private void AppendLog(string line)
     {

@@ -262,6 +262,10 @@
                                     <ProgressBar IsIndeterminate="True" Height="8" Margin="0,14,0,0" />
                                     <Button Style="{StaticResource BigButton}" Content="Stop waiting" Margin="0,14,0,0"
                                             AutomationProperties.AutomationId="StopWaitingButton" Command="{Binding StopWaitingCommand}" />
+                                    <TextBlock AutomationProperties.AutomationId="WaitingCallText" FontSize="15" TextWrapping="Wrap" Margin="0,12,0,0"
+                                               Text="{Binding DataContext.WaitingCallText, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    <TextBlock AutomationProperties.AutomationId="QuickBooksStateText" FontSize="15" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="{Binding DataContext.QuickBooksStateText, RelativeSource={RelativeSource AncestorType=Window}}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -497,6 +501,10 @@
                         <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource QuietBrush}" />
                         <TextBlock FontSize="13">
                             <Hyperlink AutomationProperties.AutomationId="ReportProblemLink" Command="{Binding ReportProblemCommand}">Report a problem</Hyperlink>
+                        </TextBlock>
+                        <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource QuietBrush}" />
+                        <TextBlock FontSize="13">
+                            <Hyperlink AutomationProperties.AutomationId="DebugLogLink" Command="{Binding OpenDebugLogCommand}">Debug log</Hyperlink>
                         </TextBlock>
                         <StackPanel Orientation="Horizontal" Visibility="{Binding Updates.IsEnabled, Converter={StaticResource Visible}}">
                             <TextBlock Text="  ·  " FontSize="13" Foreground="{StaticResource QuietBrush}" />

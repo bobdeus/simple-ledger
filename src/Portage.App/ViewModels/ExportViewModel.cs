@@ -58,6 +58,9 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>The report buttons beside the results; set by the main view model.</summary>
     public ReportActionsViewModel? ReportActions { get; set; }
 
+    /// <summary>Where the user's clicks are recorded; set by the main view model.</summary>
+    public RunDiagnostics? Diagnostics { get; set; }
+
     /// <summary>The last run's outcome, for the report.</summary>
     public ExportOutcome? LastOutcome { get; private set; }
 
@@ -145,7 +148,8 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>Cancels a running export and completes once it has written its summary and finished cleaning up.</summary>
     public Task StopAsync()
     {
-        Cancel();
+        if (IsRunning && !IsCancelling) Diagnostics?.Debug("UI", "Stopping the export because the user is closing the window");
+        Stop();
         return _run ?? Task.CompletedTask;
     }
 
@@ -153,6 +157,12 @@ public sealed partial class ExportViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
+    {
+        if (!IsCancelling) Diagnostics?.Debug("UI", "The user clicked \"Cancel\" to stop the export");
+        Stop();
+    }
+
+    private void Stop()
     {
         if (_cts is null || IsCancelling) return;
         IsCancelling = true;
